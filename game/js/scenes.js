@@ -1,66 +1,68 @@
-// scenes.js - one job: paint the four scenes with canvas shapes.
-// Big warm shapes on a storm-blue night, so every scene reads at a glance:
-// a richer sky with stars and gulls, moonlight on the water, textured dock
-// planks with labelled crates, a tide chart board, signal flags, a ferry
-// with lit windows, a dark store lit by the keeper's lantern, a lamp room
-// with checklist and logbook, and a ferry deck winch that lifts the crank.
+// scenes.js - one job: paint the five scenes with canvas shapes.
+// First light after the storm: a teal-to-orange dawn sky with the rising
+// sun as the single focal point, its orange path on the water, textured
+// dock planks with labelled crates, a tide chart board, signal flags, a
+// ferry with warm windows, a shuttered store lit by the keeper's lantern,
+// a lamp room with checklist and logbook, a ferry deck winch that lifts
+// the crank, and the breakwater where Mira keeps the dawn signal flag.
 
 import { GAME_WIDTH, SCENE_HEIGHT } from "./state.js";
-import { drawCaptainBrine } from "./player.js";
+import { drawCaptainBrine, drawMiraFerrygirl } from "./player.js";
 
-function paintStormSky(ctx, time, horizonY) {
+// The rising sun sits low at the centre of every outdoor scene, so the
+// dawn reads as one composition: sun, beam and characters in front of it.
+export const DAWN_SUN_X = 560;
+
+function paintDawnSky(ctx, time, horizonY, sunX = DAWN_SUN_X, sunDy = -14) {
+  // teal high sky melting through orange into pale first light
   const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-  sky.addColorStop(0, "#0a1a33");
-  sky.addColorStop(0.45, "#173a5f");
-  sky.addColorStop(0.8, "#2a6480");
-  sky.addColorStop(1, "#3d8296");
+  sky.addColorStop(0, "#0f4a5e");
+  sky.addColorStop(0.38, "#1b7a86");
+  sky.addColorStop(0.68, "#e8813a");
+  sky.addColorStop(0.88, "#f7b95e");
+  sky.addColorStop(1, "#f9dc9a");
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, GAME_WIDTH, horizonY);
 
-  // stars through gaps in the storm cloud
-  ctx.fillStyle = "rgba(255,246,216,0.8)";
-  const stars = [[70, 40], [210, 88], [330, 30], [470, 66], [620, 26], [730, 80], [850, 38], [1080, 120], [140, 130], [540, 110]];
-  stars.forEach(([x, y], i) => {
-    const twinkle = 0.5 + Math.sin(time * 2 + i * 1.7) * 0.3;
-    ctx.globalAlpha = twinkle;
-    ctx.beginPath();
-    ctx.arc(x, y, 2, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  ctx.globalAlpha = 1;
-
-  // moon with a soft halo, half veiled by cloud
-  const halo = ctx.createRadialGradient(1010, 72, 10, 1010, 72, 110);
-  halo.addColorStop(0, "rgba(247,236,200,0.5)");
-  halo.addColorStop(1, "rgba(247,236,200,0)");
+  // the rising sun: one low disc with a wide warm halo, the focal point
+  const sunY = horizonY + sunDy;
+  const halo = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 240);
+  halo.addColorStop(0, "rgba(255,214,110,0.85)");
+  halo.addColorStop(0.4, "rgba(255,170,80,0.4)");
+  halo.addColorStop(1, "rgba(255,170,80,0)");
   ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(1010, 72, 110, 0, Math.PI * 2);
+  ctx.arc(sunX, sunY, 240, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#f7ecc8";
+  ctx.fillStyle = "#ffe9a8";
   ctx.beginPath();
-  ctx.arc(1010, 72, 34, 0, Math.PI * 2);
+  ctx.arc(sunX, sunY, 47, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "rgba(200,190,160,0.6)";
+  ctx.fillStyle = "#fff6d8";
   ctx.beginPath();
-  ctx.arc(998, 62, 6, 0, Math.PI * 2);
-  ctx.arc(1022, 84, 4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(13,30,54,0.6)";
-  ctx.beginPath();
-  ctx.ellipse(990, 88, 74, 22, 0, 0, Math.PI * 2);
-  ctx.ellipse(180, 60, 140, 30, 0, 0, Math.PI * 2);
-  ctx.ellipse(560, 44, 170, 26, 0, 0, Math.PI * 2);
-  ctx.ellipse(760, 96, 110, 20, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(24,48,80,0.45)";
-  ctx.beginPath();
-  ctx.ellipse(320, 104, 150, 20, 0, 0, Math.PI * 2);
-  ctx.ellipse(880, 30, 130, 18, 0, 0, Math.PI * 2);
+  ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
   ctx.fill();
 
-  // gulls riding the storm wind
-  ctx.strokeStyle = "rgba(240,248,255,0.85)";
+  // dawn cloud bands: teal-grey high, warm apricot low, lit from beneath
+  ctx.fillStyle = "rgba(20,80,96,0.5)";
+  ctx.beginPath();
+  ctx.ellipse(180, 56, 150, 26, 0, 0, Math.PI * 2);
+  ctx.ellipse(880, 40, 170, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,190,120,0.55)";
+  ctx.beginPath();
+  ctx.ellipse(320, horizonY - 86, 170, 20, 0, 0, Math.PI * 2);
+  ctx.ellipse(800, horizonY - 64, 150, 17, 0, 0, Math.PI * 2);
+  ctx.ellipse(sunX, horizonY - 118, 210, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,150,90,0.4)";
+  ctx.beginPath();
+  ctx.ellipse(140, horizonY - 44, 120, 14, 0, 0, Math.PI * 2);
+  ctx.ellipse(990, horizonY - 38, 130, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // gulls silhouetted against the first light
+  ctx.strokeStyle = "rgba(18,52,66,0.85)";
   ctx.lineWidth = 3;
   ctx.lineCap = "round";
   [[240, 120, 0], [420, 86, 2.1], [660, 140, 4.2]].forEach(([gx, gy, phase]) => {
@@ -74,7 +76,7 @@ function paintStormSky(ctx, time, horizonY) {
   });
 
   // distant headland with a tiny far lighthouse blink
-  ctx.fillStyle = "#142e4a";
+  ctx.fillStyle = "#14424f";
   ctx.beginPath();
   ctx.moveTo(0, horizonY);
   ctx.quadraticCurveTo(240, horizonY - 66, 520, horizonY - 22);
@@ -90,19 +92,19 @@ function paintStormSky(ctx, time, horizonY) {
   }
 }
 
-function paintSea(ctx, time, topY, bottomY) {
+function paintSea(ctx, time, topY, bottomY, sunX = DAWN_SUN_X) {
   const sea = ctx.createLinearGradient(0, topY, 0, bottomY);
-  sea.addColorStop(0, "#2b7589");
-  sea.addColorStop(1, "#123a52");
+  sea.addColorStop(0, "#2e8b96");
+  sea.addColorStop(1, "#14586b");
   ctx.fillStyle = sea;
   ctx.fillRect(0, topY, GAME_WIDTH, bottomY - topY);
 
-  // moonlight path shimmering on the water under the moon
-  ctx.fillStyle = "rgba(247,236,200,0.35)";
-  for (let i = 0; i < 9; i++) {
-    const y = topY + 10 + i * 11;
-    const w = 26 + i * 7 + Math.sin(time * 3 + i * 2.2) * 8;
-    ctx.fillRect(1010 - w / 2, y, w, 3);
+  // the sun's orange path shimmering on the water under the rising sun
+  for (let i = 0; i < 10; i++) {
+    const y = topY + 8 + i * 11;
+    const w = 40 + i * 12 + Math.sin(time * 3 + i * 2.2) * 10;
+    ctx.fillStyle = i % 2 ? "rgba(255,170,80,0.55)" : "rgba(255,220,140,0.6)";
+    ctx.fillRect(sunX - w / 2, y, w, 4);
   }
 
   ctx.strokeStyle = "rgba(210,240,255,0.5)";
@@ -128,17 +130,16 @@ function paintSea(ctx, time, topY, bottomY) {
   }
 }
 
-function paintRain(ctx, time) {
-  ctx.strokeStyle = "rgba(190,220,255,0.28)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let i = 0; i < 46; i++) {
-    const x = (i * 97 + time * 260) % (GAME_WIDTH + 60) - 30;
-    const y = (i * 53 + time * 420) % SCENE_HEIGHT;
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - 7, y + 22);
+function paintDawnMist(ctx, time, horizonY) {
+  // the storm is gone: thin dawn mist drifts over the water instead of rain
+  ctx.fillStyle = "rgba(255,240,210,0.16)";
+  for (let i = 0; i < 4; i++) {
+    const x = ((i * 320 + time * 14) % (GAME_WIDTH + 260)) - 130;
+    const y = horizonY + 16 + i * 22;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 170, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.stroke();
 }
 
 // A string of harbour signal flags between two points.
@@ -198,13 +199,13 @@ function paintWoodenDock(ctx, topY) {
     ctx.ellipse(x, y, 6, 3, 0, 0, Math.PI * 2);
     ctx.fill();
   });
-  // rain puddles catching the light
+  // last night's puddles catching the sunrise
   [[250, 478, 54], [620, 486, 70], [1010, 480, 48]].forEach(([x, y, w]) => {
-    ctx.fillStyle = "rgba(160,205,235,0.28)";
+    ctx.fillStyle = "rgba(255,180,100,0.3)";
     ctx.beginPath();
     ctx.ellipse(x, y, w, 7, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "rgba(255,240,200,0.35)";
+    ctx.fillStyle = "rgba(255,240,200,0.45)";
     ctx.beginPath();
     ctx.ellipse(x - 10, y - 1, w * 0.4, 2.5, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -408,9 +409,11 @@ function paintTideChartBoard(ctx, chartRead, time) {
   ctx.fill();
   ctx.fillStyle = "#4c3018";
   ctx.font = "bold 12px Georgia, serif";
-  ctx.fillText("LOW 9:40", 288, 392);
+  ctx.fillText("LOW 9:40", 288, 388);
   ctx.font = "bold 11px Georgia, serif";
-  ctx.fillText("WINCH+ROPE", 288, 408);
+  ctx.fillText("WINCH+ROPE", 288, 402);
+  ctx.fillStyle = "#c2531a";
+  ctx.fillText("FLAG: MIRA", 288, 415);
   // tide gauge ruled on the left post
   ctx.fillStyle = "#e8e2d4";
   ctx.fillRect(232, 368, 14, 64);
@@ -609,11 +612,50 @@ function paintFerryAtDock(ctx, time, lampLit) {
   ctx.stroke();
 }
 
+// Stone steps at the dock's left edge lead out to the breakwater, where
+// Mira keeps the dawn signal flag. The painted sign names the way even
+// before the hotspot pill is hovered.
+function paintBreakwaterSteps(ctx) {
+  ctx.fillStyle = "#5d6a72";
+  ctx.fillRect(0, 404, 104, 96);
+  ctx.strokeStyle = "#39434a";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 404, 104, 96);
+  ctx.fillStyle = "#78858d";
+  [0, 1, 2].forEach((i) => ctx.fillRect(6 + i * 8, 416 + i * 24, 92 - i * 14, 12));
+  ctx.strokeStyle = "#39434a";
+  ctx.lineWidth = 3;
+  [0, 1, 2].forEach((i) => ctx.strokeRect(6 + i * 8, 416 + i * 24, 92 - i * 14, 12));
+  // signpost at the top of the steps
+  ctx.fillStyle = "#3c2712";
+  ctx.fillRect(44, 330, 10, 78);
+  ctx.fillStyle = "#f2e3ba";
+  ctx.fillRect(4, 330, 90, 30);
+  ctx.strokeStyle = "#6d4a2f";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 330, 90, 30);
+  ctx.fillStyle = "#4c3018";
+  ctx.font = "bold 13px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("BREAKWATER", 49, 346);
+  ctx.beginPath();
+  ctx.moveTo(20, 368);
+  ctx.lineTo(20, 384);
+  ctx.moveTo(12, 378);
+  ctx.lineTo(20, 386);
+  ctx.lineTo(28, 378);
+  ctx.stroke();
+}
+
 export function drawDockScene(ctx, state, time) {
-  paintStormSky(ctx, time, 300);
-  paintSea(ctx, time, 300, 410);
+  // the dock sun rises in the open water between the tide chart and the
+  // store, so its disc and orange path stay visible as the focal point
+  paintDawnSky(ctx, time, 300, 385, -32);
+  paintSea(ctx, time, 300, 410, 385);
   paintFerryAtDock(ctx, time, state.flags.lampLit);
   paintWoodenDock(ctx, 404);
+  paintBreakwaterSteps(ctx);
   paintLighthouseTower(ctx, state.flags.lampLit, time);
   paintStoreShed(ctx, state.flags.storeUnlocked);
   paintTideChartBoard(ctx, state.flags.readTideChart, time);
@@ -622,7 +664,7 @@ export function drawDockScene(ctx, state, time) {
   paintSignalFlags(ctx, 346, 244, 557, 212, time);
   // the Captain stands on the dock only until his compass earns his trust
   if (!state.flags.returnedCompass) drawCaptainBrine(ctx, 832, 468, time, state.flags);
-  paintRain(ctx, time);
+  paintDawnMist(ctx, time, 300);
 }
 
 export function drawStoreRoomScene(ctx, state, time) {
@@ -650,9 +692,18 @@ export function drawStoreRoomScene(ctx, state, time) {
     ctx.stroke();
   }
 
-  // a small rain-streaked window, storm light leaking in
-  ctx.fillStyle = "#2a4a6b";
+  // a small shuttered window: dawn light leaks in, but the store stays
+  // dark enough that the shelves still need the keeper's lantern
+  const dawnWindow = ctx.createLinearGradient(0, 90, 0, 200);
+  dawnWindow.addColorStop(0, "#1b7a86");
+  dawnWindow.addColorStop(0.6, "#e8813a");
+  dawnWindow.addColorStop(1, "#f9dc9a");
+  ctx.fillStyle = dawnWindow;
   ctx.fillRect(950, 90, 120, 110);
+  ctx.fillStyle = "#ffe9a8";
+  ctx.beginPath();
+  ctx.arc(1010, 186, 16, 0, Math.PI * 2);
+  ctx.fill();
   ctx.strokeStyle = "#2e2114";
   ctx.lineWidth = 6;
   ctx.strokeRect(950, 90, 120, 110);
@@ -662,16 +713,6 @@ export function drawStoreRoomScene(ctx, state, time) {
   ctx.moveTo(950, 145);
   ctx.lineTo(1070, 145);
   ctx.stroke();
-  ctx.strokeStyle = "rgba(190,220,255,0.5)";
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 6; i++) {
-    const x = 962 + i * 18;
-    const y = 100 + ((i * 23 + time * 40) % 84);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - 2, y + 12);
-    ctx.stroke();
-  }
 
   // door back to the dock
   ctx.fillStyle = "#5a3a20";
@@ -826,10 +867,10 @@ export function drawStoreRoomScene(ctx, state, time) {
 
 function paintChecklistBoard(ctx, state) {
   ctx.fillStyle = "#f7e8c3";
-  ctx.fillRect(160, 128, 280, 196);
+  ctx.fillRect(160, 128, 280, 212);
   ctx.strokeStyle = "#8a6a3a";
   ctx.lineWidth = 6;
-  ctx.strokeRect(160, 128, 280, 196);
+  ctx.strokeRect(160, 128, 280, 212);
   ctx.fillStyle = "#4c3018";
   ctx.font = "bold 24px Georgia, serif";
   ctx.textAlign = "center";
@@ -862,13 +903,16 @@ function paintChecklistBoard(ctx, state) {
   ctx.font = "italic bold 15px Georgia, serif";
   ctx.textAlign = "center";
   ctx.fillText("soak the wick in oil first", 300, 312);
+  ctx.fillStyle = state.flags.signalFlagRaised ? "#2e7d32" : "#c2531a";
+  ctx.font = "bold 14px Georgia, serif";
+  ctx.fillText(state.flags.signalFlagRaised ? "dawn flag: flying" : "then: dawn flag on the breakwater", 300, 330);
 }
 
 export function drawLampRoomScene(ctx, state, time) {
-  // stone lamp room with a great arched window onto the storm sea
+  // stone lamp room with a great arched window onto the dawn sea
   const wall = ctx.createLinearGradient(0, 0, 0, SCENE_HEIGHT);
-  wall.addColorStop(0, "#3a4666");
-  wall.addColorStop(1, "#5a5f7a");
+  wall.addColorStop(0, "#4a5a72");
+  wall.addColorStop(1, "#7a7d8f");
   ctx.fillStyle = wall;
   ctx.fillRect(0, 0, GAME_WIDTH, SCENE_HEIGHT);
   ctx.strokeStyle = "rgba(20,26,44,0.5)";
@@ -900,8 +944,8 @@ export function drawLampRoomScene(ctx, state, time) {
   ctx.lineTo(1100, 330);
   ctx.closePath();
   ctx.clip();
-  paintStormSky(ctx, time, 240);
-  paintSea(ctx, time, 240, 340);
+  paintDawnSky(ctx, time, 240, 990);
+  paintSea(ctx, time, 240, 340, 990);
   if (state.flags.lampLit) {
     const sweep = Math.sin(time * 0.7) * 0.16;
     ctx.save();
@@ -1183,7 +1227,7 @@ function paintWinchAndCrate(ctx, state, time) {
 }
 
 export function drawFerryDeckScene(ctx, state, time) {
-  paintStormSky(ctx, time, 260);
+  paintDawnSky(ctx, time, 260);
   paintSea(ctx, time, 260, 400);
 
   // the lighthouse seen from the ferry, beam sweeping once lit
@@ -1300,7 +1344,235 @@ export function drawFerryDeckScene(ctx, state, time) {
     ctx.fillRect(x - 8, 240, 16, 19);
   });
 
-  paintRain(ctx, time);
+  paintDawnMist(ctx, time, 260);
+}
+
+// The breakwater: a stone pier into the dawn channel. Mira tends the
+// signal mast here; the old current chart teaches the dawn sailing rule,
+// and the raised flag is what lets the ferry leave the harbour.
+function paintCurrentChartBoard(ctx, chartRead) {
+  ctx.fillStyle = "#3c2712";
+  ctx.fillRect(262, 300, 12, 148);
+  ctx.fillRect(330, 300, 12, 148);
+  ctx.fillStyle = "#f2e3ba";
+  ctx.fillRect(250, 292, 104, 128);
+  ctx.strokeStyle = "#6d4a2f";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(250, 292, 104, 128);
+  ctx.fillStyle = "#4c3018";
+  ctx.font = "bold 16px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("CURRENTS", 302, 312);
+  // the dawn channel drawn as a curve between two buoy dots
+  ctx.strokeStyle = "#14707e";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(262, 392);
+  ctx.quadraticCurveTo(290, 340, 302, 368);
+  ctx.quadraticCurveTo(314, 396, 342, 344);
+  ctx.stroke();
+  ctx.fillStyle = "#c93b2e";
+  ctx.beginPath();
+  ctx.arc(272, 376, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#2e7d32";
+  ctx.beginPath();
+  ctx.arc(332, 358, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#4c3018";
+  ctx.font = "bold 11px Georgia, serif";
+  ctx.fillText("BEAM LEFT", 302, 404);
+  ctx.fillStyle = "#c2531a";
+  ctx.fillText("FLAG HIGH", 302, 417);
+  if (chartRead) {
+    ctx.strokeStyle = "#2e7d32";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(336, 298);
+    ctx.lineTo(342, 306);
+    ctx.lineTo(352, 292);
+    ctx.stroke();
+  }
+}
+
+function paintSignalMast(ctx, state, time) {
+  const f = state.flags;
+  const mastX = 922;
+  // stone base and the tall harbour mast
+  ctx.fillStyle = "#5d6a72";
+  ctx.fillRect(mastX - 34, 392, 68, 56);
+  ctx.strokeStyle = "#39434a";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(mastX - 34, 392, 68, 56);
+  ctx.fillStyle = "#3c2712";
+  ctx.fillRect(mastX - 7, 118, 14, 282);
+  ctx.fillRect(mastX - 44, 150, 88, 10);
+  ctx.fillStyle = "#f4c542";
+  ctx.beginPath();
+  ctx.arc(mastX, 112, 8, 0, Math.PI * 2);
+  ctx.fill();
+  // halyard rope and cleat
+  ctx.strokeStyle = "#d9c08a";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(mastX + 10, 128);
+  ctx.lineTo(mastX + 10, 372);
+  ctx.stroke();
+  ctx.fillStyle = "#22314d";
+  ctx.fillRect(mastX + 4, 366, 14, 10);
+  // harbour sign on the base
+  ctx.fillStyle = "#f2e3ba";
+  ctx.fillRect(mastX - 52, 448, 104, 26);
+  ctx.strokeStyle = "#6d4a2f";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(mastX - 52, 448, 104, 26);
+  ctx.fillStyle = "#4c3018";
+  ctx.font = "bold 14px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("DAWN FLAG", mastX, 462);
+
+  if (f.signalFlagRaised) {
+    // the orange signal flag flying in the dawn breeze
+    const wave = Math.sin(time * 5.5) * 6;
+    const wave2 = Math.sin(time * 5.5 + 1.4) * 8;
+    ctx.fillStyle = "#e8641e";
+    ctx.beginPath();
+    ctx.moveTo(mastX + 7, 122);
+    ctx.quadraticCurveTo(mastX + 52, 116 + wave, mastX + 96, 124 + wave2);
+    ctx.lineTo(mastX + 92, 162 + wave2);
+    ctx.quadraticCurveTo(mastX + 50, 152 + wave, mastX + 7, 158);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#a83e0e";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = "#fff3d6";
+    ctx.beginPath();
+    ctx.arc(mastX + 42, 140 + wave * 0.6, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f7e8c3";
+    ctx.font = "bold 14px Georgia, serif";
+    ctx.fillText("FLYING", mastX, 428);
+    if (f.miraPromisedStay) {
+      // the keeper's ribbon tied below the flag: the harbour book promise
+      ctx.fillStyle = "#c93b2e";
+      ctx.beginPath();
+      ctx.moveTo(mastX + 7, 196);
+      ctx.lineTo(mastX - 14, 186);
+      ctx.lineTo(mastX - 11, 204);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(mastX + 7, 196);
+      ctx.lineTo(mastX + 28, 186);
+      ctx.lineTo(mastX + 25, 204);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(mastX + 7, 196, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = "#f7e8c3";
+    ctx.font = "bold 14px Georgia, serif";
+    ctx.fillText("NO FLAG", mastX, 428);
+  }
+}
+
+export function drawBreakwaterScene(ctx, state, time) {
+  paintDawnSky(ctx, time, 282);
+  paintSea(ctx, time, 282, 412);
+
+  // channel buoys bobbing in the dawn water, red and green
+  [[210, 330, "#c93b2e"], [470, 356, "#2e7d32"], [760, 338, "#c93b2e"]].forEach(([bx, by, color], i) => {
+    const bob = Math.sin(time * 2 + i * 2.1) * 4;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(bx - 13, by + bob);
+    ctx.lineTo(bx + 13, by + bob);
+    ctx.lineTo(bx, by - 22 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#f7e8c3";
+    ctx.fillRect(bx - 13, by - 4 + bob, 26, 5);
+    ctx.fillStyle = "rgba(255,220,150,0.5)";
+    ctx.beginPath();
+    ctx.ellipse(bx, by + 8 + bob, 20, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  // harbour rocks at the channel mouth
+  ctx.fillStyle = "#3d4a52";
+  ctx.beginPath();
+  ctx.ellipse(120, 398, 64, 18, 0, Math.PI, Math.PI * 2);
+  ctx.ellipse(1040, 402, 80, 20, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  // the stone pier: big dawn-lit blocks underfoot
+  const pier = ctx.createLinearGradient(0, 404, 0, SCENE_HEIGHT);
+  pier.addColorStop(0, "#8b979e");
+  pier.addColorStop(1, "#5d6a72");
+  ctx.fillStyle = pier;
+  ctx.fillRect(0, 404, GAME_WIDTH, SCENE_HEIGHT - 404);
+  ctx.strokeStyle = "#39434a";
+  ctx.lineWidth = 4;
+  for (let x = 0; x <= GAME_WIDTH; x += 128) {
+    ctx.beginPath();
+    ctx.moveTo(x, 404);
+    ctx.lineTo(x - 16, SCENE_HEIGHT);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(0, 452);
+  ctx.lineTo(GAME_WIDTH, 452);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,190,120,0.35)";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, 408);
+  ctx.lineTo(GAME_WIDTH, 408);
+  ctx.stroke();
+  // iron mooring rings set into the stone
+  ctx.strokeStyle = "#22314d";
+  ctx.lineWidth = 4;
+  [180, 540, 820].forEach((x) => {
+    ctx.beginPath();
+    ctx.arc(x, 474, 11, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // the lighthouse seen back across the harbour, beam sweeping once lit
+  ctx.save();
+  ctx.translate(120, 128);
+  ctx.scale(0.5, 0.5);
+  ctx.translate(-148, -250);
+  paintLighthouseTower(ctx, state.flags.lampLit, time);
+  ctx.restore();
+
+  paintCurrentChartBoard(ctx, state.flags.readCurrentChart);
+  paintSignalMast(ctx, state, time);
+
+  // Mira tends the mast and the harbour book from the middle of the pier;
+  // she holds the signal flag herself until the keeper carries it off
+  const miraHoldsFlag = !state.flags.signalFlagRaised && !state.inventory.includes("signalFlag");
+  drawMiraFerrygirl(ctx, 636, 468, time, state.flags, miraHoldsFlag);
+
+  // path sign back to the dock
+  ctx.fillStyle = "#3c2712";
+  ctx.fillRect(52, 344, 10, 64);
+  ctx.fillStyle = "#f2e3ba";
+  ctx.fillRect(12, 344, 92, 30);
+  ctx.strokeStyle = "#6d4a2f";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(12, 344, 92, 30);
+  ctx.fillStyle = "#4c3018";
+  ctx.font = "bold 16px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("DOCK", 58, 360);
+
+  paintDawnMist(ctx, time, 282);
 }
 
 export function drawSceneById(ctx, state, time) {
@@ -1308,4 +1580,5 @@ export function drawSceneById(ctx, state, time) {
   else if (state.sceneId === "store") drawStoreRoomScene(ctx, state, time);
   else if (state.sceneId === "lamp") drawLampRoomScene(ctx, state, time);
   else if (state.sceneId === "ferry") drawFerryDeckScene(ctx, state, time);
+  else if (state.sceneId === "breakwater") drawBreakwaterScene(ctx, state, time);
 }

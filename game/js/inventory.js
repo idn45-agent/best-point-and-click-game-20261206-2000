@@ -142,6 +142,81 @@ export function drawItemIcon(ctx, itemId, cx, cy, size) {
     ctx.moveTo(14, -8);
     ctx.quadraticCurveTo(24, -18, 20, -26);
     ctx.stroke();
+  } else if (itemId === "signalFlag") {
+    // the dawn signal flag: orange cloth on a short harbour pole
+    ctx.strokeStyle = "#5a3a20";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-14, 24);
+    ctx.lineTo(-14, -24);
+    ctx.stroke();
+    ctx.fillStyle = "#e8641e";
+    ctx.beginPath();
+    ctx.moveTo(-14, -24);
+    ctx.quadraticCurveTo(2, -19, 20, -22);
+    ctx.lineTo(16, -6);
+    ctx.quadraticCurveTo(0, -10, -14, -7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#fff3d6";
+    ctx.beginPath();
+    ctx.arc(2, -15, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (itemId === "keeperRibbon") {
+    // Mira's keeper ribbon: a red bow, the harbour book promise
+    ctx.fillStyle = "#c93b2e";
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.lineTo(-20, -14);
+    ctx.lineTo(-17, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.lineTo(20, -14);
+    ctx.lineTo(17, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-4, 2);
+    ctx.lineTo(-10, 20);
+    ctx.lineTo(-2, 16);
+    ctx.lineTo(2, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#8a1f16";
+    ctx.beginPath();
+    ctx.arc(0, -3, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f4c542";
+    ctx.beginPath();
+    ctx.arc(0, -3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (itemId === "sailingChit") {
+    // the stamped sailing chit: harbour paper with Mira's seal
+    ctx.fillStyle = "#f7e8c3";
+    ctx.fillRect(-18, -22, 36, 44);
+    ctx.strokeStyle = "#8a6a3a";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-18, -22, 36, 44);
+    ctx.strokeStyle = "#b09a6a";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-11, -12);
+    ctx.lineTo(11, -12);
+    ctx.moveTo(-11, -4);
+    ctx.lineTo(11, -4);
+    ctx.moveTo(-11, 4);
+    ctx.lineTo(5, 4);
+    ctx.stroke();
+    ctx.fillStyle = "#14707e";
+    ctx.beginPath();
+    ctx.arc(7, 13, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f7e8c3";
+    ctx.font = "bold 10px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText("GO", 7, 17);
   } else if (itemId === "mirrorCrank") {
     ctx.strokeStyle = "#f4c542";
     ctx.lineWidth = 8;
@@ -189,7 +264,7 @@ export function drawInventoryStrip(ctx, state) {
   ctx.fillStyle = "#8fa6c4";
   ctx.fillText("item + item combines", 22, INVENTORY_TOP + 93);
 
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const rect = inventorySlotRect(i);
     const itemId = state.inventory[i];
     const selected = itemId && state.selectedItemId === itemId;

@@ -96,6 +96,22 @@ export function playWinchSound() {
   setTimeout(() => playTone(392, 0.16, "triangle", 0.12), 520);
 }
 
+export function playFlagSound() {
+  // cloth snapping in the dawn breeze as the signal flag climbs the mast
+  playNoiseBurst(0.22, 0.12, 1400);
+  [0, 130, 260].forEach((delay) =>
+    setTimeout(() => playNoiseBurst(0.09, 0.08, 1800), delay)
+  );
+  setTimeout(() => playTone(587, 0.2, "triangle", 0.1), 380);
+}
+
+export function playHarbourBellSound() {
+  // Mira's harbour bell: the sailing chit is stamped, the channel is open
+  playTone(880, 0.5, "sine", 0.12);
+  playTone(1318, 0.35, "sine", 0.06);
+  setTimeout(() => playTone(880, 0.5, "sine", 0.1), 260);
+}
+
 export function playIgniteSound() {
   playNoiseBurst(0.7, 0.22, 900);
   setTimeout(() => playTone(523, 0.3, "sine", 0.14), 200);

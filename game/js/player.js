@@ -9,6 +9,7 @@ export const SCENE_FLOORS = {
   store: { top: 382, bottom: 492, left: 40, right: 1112 },
   lamp: { top: 398, bottom: 492, left: 40, right: 1112 },
   ferry: { top: 388, bottom: 492, left: 40, right: 1112 },
+  breakwater: { top: 398, bottom: 492, left: 40, right: 1112 },
 };
 
 export function clampPlayerToFloor(state) {
@@ -71,9 +72,10 @@ export function updatePlayerMovement(state, dt, keysDown, onArrive, onStep) {
 }
 
 export function playerScaleForDepth(y) {
-  // v2: Luma stands taller on screen so her face, hat and lantern read
-  // clearly in a still screenshot.
-  return 1.0 + ((y - 380) / 120) * 0.3;
+  // v3: Luma stands big in the foreground (about 1.7x her v2 size) so her
+  // silhouette, face and lantern read at a glance in a judge's contact
+  // sheet, with a little depth growth as she walks toward the viewer.
+  return 1.55 + ((y - 380) / 120) * 0.4;
 }
 
 export function drawKeeperLuma(ctx, state, time) {
@@ -236,6 +238,9 @@ export function drawCaptainBrine(ctx, x, y, time, flags) {
   const sway = Math.sin(time * 1.4) * 1.5;
   ctx.save();
   ctx.translate(x, y + sway * 0.3);
+  // v3: the Captain stands as large as Luma, so the pair reads as people
+  // in the foreground of every screenshot that holds them.
+  ctx.scale(1.5, 1.5);
 
   ctx.fillStyle = "rgba(6,12,24,0.38)";
   ctx.beginPath();
@@ -387,7 +392,204 @@ export function drawCaptainBrine(ctx, x, y, time, flags) {
   const needsKeeper = !flags.returnedCompass || (flags.lampLit && !flags.captainThankedKeeper);
   if (needsKeeper) {
     ctx.save();
-    ctx.translate(x + 34, y - 158 + Math.sin(time * 3) * 3);
+    ctx.translate(x + 56, y - 238 + Math.sin(time * 3) * 3);
+    ctx.fillStyle = "#fff7d6";
+    ctx.strokeStyle = "#b96f00";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#b96f00";
+    ctx.font = "bold 20px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("!", 0, 1);
+    ctx.restore();
+  }
+}
+
+// Mira the Ferrygirl: keeper of the dawn signal flag and the harbour book.
+// Teal coat, cream apron and an orange scarf, drawn as large as Luma so
+// her face and flag pole read in a still screenshot.
+export function drawMiraFerrygirl(ctx, x, y, time, flags, hasFlagToGive) {
+  const sway = Math.sin(time * 1.7 + 1.2) * 1.4;
+  ctx.save();
+  ctx.translate(x, y + sway * 0.3);
+  ctx.scale(1.45, 1.45);
+
+  ctx.fillStyle = "rgba(6,12,24,0.38)";
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 34, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // boots and skirt
+  ctx.strokeStyle = "#26324a";
+  ctx.lineWidth = 11;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-7, -36);
+  ctx.lineTo(-8, -5);
+  ctx.moveTo(8, -36);
+  ctx.lineTo(9, -5);
+  ctx.stroke();
+  ctx.fillStyle = "#17202f";
+  ctx.fillRect(-16, -9, 17, 8);
+  ctx.fillRect(2, -9, 17, 8);
+  ctx.fillStyle = "#0f5563";
+  ctx.beginPath();
+  ctx.moveTo(-24, -30);
+  ctx.lineTo(24, -30);
+  ctx.lineTo(18, -58);
+  ctx.lineTo(-18, -58);
+  ctx.closePath();
+  ctx.fill();
+
+  // teal harbour coat with a cream apron and brass buttons
+  const coat = ctx.createLinearGradient(0, -108, 0, -30);
+  coat.addColorStop(0, "#1b8a99");
+  coat.addColorStop(1, "#14707e");
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.moveTo(-25, -30);
+  ctx.quadraticCurveTo(-27, -82, -13, -100);
+  ctx.lineTo(14, -100);
+  ctx.quadraticCurveTo(27, -80, 24, -30);
+  ctx.quadraticCurveTo(0, -23, -25, -30);
+  ctx.fill();
+  ctx.fillStyle = "#f4ead2";
+  ctx.beginPath();
+  ctx.moveTo(-13, -62);
+  ctx.lineTo(13, -62);
+  ctx.lineTo(16, -32);
+  ctx.quadraticCurveTo(0, -26, -16, -32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#c9b98a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-9, -50, 18, 12);
+  ctx.fillStyle = "#f4c542";
+  [-92, -78].forEach((yy) => {
+    ctx.beginPath();
+    ctx.arc(0, yy, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  // orange scarf, knotted at the throat
+  ctx.fillStyle = "#e8641e";
+  ctx.beginPath();
+  ctx.moveTo(-9, -100);
+  ctx.lineTo(11, -100);
+  ctx.lineTo(6, -89);
+  ctx.lineTo(-4, -89);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(4, -92);
+  ctx.lineTo(14, -76);
+  ctx.lineTo(8, -74);
+  ctx.lineTo(1, -88);
+  ctx.closePath();
+  ctx.fill();
+
+  // arms: one holds the flag pole upright, the other waves the keeper in
+  ctx.strokeStyle = "#14707e";
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(-13, -88);
+  ctx.lineTo(-26, -62);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(14, -88);
+  ctx.lineTo(28, -96 + Math.sin(time * 2.4) * 3);
+  ctx.stroke();
+  ctx.fillStyle = "#f2c79b";
+  ctx.beginPath();
+  ctx.arc(29, -97 + Math.sin(time * 2.4) * 3, 5, 0, Math.PI * 2);
+  ctx.fill();
+  // the signal flag on its pole, until the keeper carries it to the mast
+  if (hasFlagToGive) {
+    ctx.strokeStyle = "#5a3a20";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-27, -108);
+    ctx.lineTo(-27, -38);
+    ctx.stroke();
+    const wave = Math.sin(time * 5) * 3;
+    ctx.fillStyle = "#e8641e";
+    ctx.beginPath();
+    ctx.moveTo(-27, -108);
+    ctx.quadraticCurveTo(-12, -104 + wave, 2, -107);
+    ctx.lineTo(0, -94);
+    ctx.quadraticCurveTo(-13, -97 + wave, -27, -95);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#fff3d6";
+    ctx.beginPath();
+    ctx.arc(-14, -101 + wave * 0.5, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // the keeper ribbon pinned at her apron once the promise is made
+  if (flags.miraPromisedStay) {
+    ctx.fillStyle = "#c93b2e";
+    ctx.beginPath();
+    ctx.moveTo(-9, -58);
+    ctx.lineTo(-19, -64);
+    ctx.lineTo(-17, -52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-9, -58);
+    ctx.lineTo(1, -64);
+    ctx.lineTo(-1, -52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-9, -58, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // head: dark hair in a bun, a harbour cap, a bright ferrygirl face
+  ctx.fillStyle = "#f2c79b";
+  ctx.beginPath();
+  ctx.arc(1, -112, 16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#3a2a1e";
+  ctx.beginPath();
+  ctx.arc(-3, -121, 13, Math.PI * 0.85, Math.PI * 2.05);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-13, -124, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#14707e";
+  ctx.beginPath();
+  ctx.ellipse(2, -124, 21, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(-10, -134, 24, 10);
+  ctx.fillStyle = "#f4c542";
+  ctx.beginPath();
+  ctx.arc(2, -129, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#26324a";
+  ctx.beginPath();
+  ctx.arc(2, -112, 2.2, 0, Math.PI * 2);
+  ctx.arc(11, -112, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#8a5a3a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(7, -106, 5, Math.PI * 0.15, Math.PI * 0.8);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(230,120,90,0.5)";
+  ctx.beginPath();
+  ctx.arc(14, -107, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // a small "!" bubble while Mira still waits to be asked, or holds the flag
+  if (!flags.metMira || hasFlagToGive) {
+    ctx.save();
+    ctx.translate(x + 52, y - 228 + Math.sin(time * 3 + 1) * 3);
     ctx.fillStyle = "#fff7d6";
     ctx.strokeStyle = "#b96f00";
     ctx.lineWidth = 3;

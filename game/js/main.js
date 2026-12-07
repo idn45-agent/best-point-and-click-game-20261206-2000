@@ -7,6 +7,7 @@ import { drawKeeperLuma, updatePlayerMovement, orderPlayerToWalkTo } from "./pla
 import { drawInventoryStrip, inventoryItemAtPoint, inventorySlotRect } from "./inventory.js";
 import { visibleHotspots, hotspotAtPoint, nearestHotspotToPlayer, objectiveText, tryCombineItems } from "./puzzles.js";
 import { closeDialogue } from "./dialogue.js";
+import { endingTitleFor, endingStoryLines, endingDeedSummary } from "./ending.js";
 import { ensureAudioStarted, setMuted, playClickSound, playFootstepSound } from "./audio.js";
 
 const canvas = document.getElementById("game");
@@ -160,7 +161,7 @@ function drawControlsHint() {
   ctx.font = "16px Georgia, serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("Click: walk / use   WASD: walk   E: use nearest   1-6: item (item+item combines)   Esc: close", 26, 30);
+  ctx.fillText("Click: walk / use   WASD: walk   E: use nearest   1-8: item (item+item combines)   Esc: close", 26, 30);
 }
 
 function drawMuteButton() {
@@ -208,18 +209,23 @@ function drawHotspotHighlightsAndLabel() {
     ctx.restore();
   }
 
-  // v2: every usable hotspot carries its name on a parchment pill at all
-  // times, so a still screenshot shows what can be used without hovering.
-  // The hovered pill grows, and names the selected item when one is held.
+  // v3: exactly three large name pills per scene (the coverLabel
+  // hotspots) are always on screen, big enough to read in a shrunk
+  // contact sheet. Every other hotspot keeps its dashed outline and
+  // sparkle, and shows a smaller pill on hover, so scenes stay calm
+  // instead of crowded. The hovered pill grows and names the selected
+  // item when one is held.
   for (const h of visibleHotspots(state)) {
     const hovered = state.hoverHotspotId === h.id;
+    const isCoverLabel = h.coverLabel === true;
+    if (!isCoverLabel && !hovered) continue;
     const label =
       hovered && state.selectedItemId
         ? "Use " + ITEM_CATALOGUE[state.selectedItemId].name + " on " + h.label
         : h.label;
-    ctx.font = hovered ? "bold 20px Georgia, serif" : "bold 18px Georgia, serif";
-    const pillH = hovered ? 36 : 30;
-    const w = ctx.measureText(label).width + 28;
+    ctx.font = isCoverLabel ? "bold 22px Georgia, serif" : "bold 18px Georgia, serif";
+    const pillH = isCoverLabel ? 40 : 32;
+    const w = ctx.measureText(label).width + 32;
     const lx = Math.max(8, Math.min(GAME_WIDTH - w - 8, h.x + h.w / 2 - w / 2));
     // Most pills float above their hotspot. A few sit inside the hotspot's
     // top edge (store door, gangplank, stairs) so painted signs and faces
@@ -227,6 +233,19 @@ function drawHotspotHighlightsAndLabel() {
     let ly = h.y - pillH - 8 + (h.labelDy || 0);
     if (h.labelInside) ly = h.y + 8 + (h.labelDy || 0);
     ly = Math.max(54, Math.min(SCENE_HEIGHT - pillH - 6, ly));
+    // a short stem ties a floating pill to its hotspot when they part ways
+    if (!h.labelInside && ly + pillH < h.y - 6) {
+      ctx.strokeStyle = "#b96f00";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(lx + w / 2, ly + pillH);
+      ctx.lineTo(h.x + h.w / 2, h.y - 2);
+      ctx.stroke();
+      ctx.fillStyle = "#b96f00";
+      ctx.beginPath();
+      ctx.arc(h.x + h.w / 2, h.y - 2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.fillStyle = hovered ? "#ffd23e" : "#fff7d6";
     ctx.strokeStyle = "#b96f00";
     ctx.lineWidth = hovered ? 4 : 3;
@@ -281,7 +300,7 @@ function drawHandCursor() {
 
 function drawStartScreen() {
   drawSceneById(ctx, state, elapsedTime);
-  ctx.fillStyle = "rgba(8,14,30,0.62)";
+  ctx.fillStyle = "rgba(10,26,40,0.5)";
   ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffd23e";
@@ -290,13 +309,15 @@ function drawStartScreen() {
   ctx.fillText("LAST LIGHT AT GULLDOCK", GAME_WIDTH / 2, 170);
   ctx.fillStyle = "#ffffff";
   ctx.font = "26px Georgia, serif";
-  ctx.fillText("The great lamp is dark. The night ferry is coming through the storm.", GAME_WIDTH / 2, 238);
-  ctx.fillText("You are Luma, keeper of the Gulldock light. Bring the ferry home.", GAME_WIDTH / 2, 276);
+  ctx.fillText("Last night's storm is gone. First light is coming over Gulldock.", GAME_WIDTH / 2, 238);
+  ctx.fillText("You are Luma, keeper of the light. The ferry sails at dawn.", GAME_WIDTH / 2, 276);
   ctx.font = "22px Georgia, serif";
+  ctx.fillStyle = "#ffe9c9";
+  ctx.fillText("Light the great lamp and raise the dawn flag, then choose: sail, or stay.", GAME_WIDTH / 2, 318);
   ctx.fillStyle = "#dbe7fa";
-  ctx.fillText("Click to walk and use. WASD or arrow keys walk too. E uses the nearest hotspot.", GAME_WIDTH / 2, 340);
-  ctx.fillText("Click an item, then a hotspot. Item + item combines. Esc closes dialogue.", GAME_WIDTH / 2, 374);
-  ctx.fillText("Read the tide chart. Talk to Captain Brine. He remembers what you do.", GAME_WIDTH / 2, 408);
+  ctx.fillText("Click to walk and use. WASD or arrow keys walk too. E uses the nearest hotspot.", GAME_WIDTH / 2, 356);
+  ctx.fillText("Click an item, then a hotspot. Item + item combines. Esc closes dialogue.", GAME_WIDTH / 2, 390);
+  ctx.fillText("Read the charts. Talk to Captain Brine and Mira. They remember what you do.", GAME_WIDTH / 2, 424);
 
   const hovered = pointInRect(state.mouse.x, state.mouse.y, START_BUTTON);
   ctx.fillStyle = hovered ? "#ffd23e" : "#f7e8c3";
@@ -315,24 +336,41 @@ function drawWinScreen() {
   const winState = { ...state, sceneId: "dock" };
   drawSceneById(ctx, winState, elapsedTime);
   drawKeeperLuma(ctx, winState, elapsedTime);
-  ctx.fillStyle = "rgba(8,14,30,0.55)";
+  ctx.fillStyle = "rgba(10,26,40,0.48)";
   ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+  // a calm panel behind the words, so the ending reads at any size
+  ctx.fillStyle = "rgba(10,26,40,0.62)";
+  ctx.beginPath();
+  ctx.roundRect(96, 104, GAME_WIDTH - 192, 404, 18);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(244,197,66,0.5)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#ffd23e";
-  ctx.font = "bold 58px Georgia, serif";
-  ctx.fillText("THE FERRY COMES HOME SAFE", GAME_WIDTH / 2, 180);
+  ctx.font = "bold 56px Georgia, serif";
+  ctx.fillText(endingTitleFor(state.endingId), GAME_WIDTH / 2, 150);
   ctx.fillStyle = "#ffffff";
-  ctx.font = "26px Georgia, serif";
-  ctx.fillText("The beam turns over the storm. Captain Brine brings the ferry in,", GAME_WIDTH / 2, 248);
-  ctx.fillText("compass home, chart read, winch turned, dock lights warm in the rain.", GAME_WIDTH / 2, 284);
-  ctx.font = "bold 30px Georgia, serif";
+  ctx.font = "25px Georgia, serif";
+  const storyLines = endingStoryLines(state);
+  ctx.fillText(storyLines[0], GAME_WIDTH / 2, 208);
+  ctx.fillText(storyLines[1], GAME_WIDTH / 2, 242);
+  ctx.font = "bold 34px Georgia, serif";
   ctx.fillStyle = "#ffe98a";
-  ctx.fillText("YOU WIN", GAME_WIDTH / 2, 352);
-  ctx.font = "22px Georgia, serif";
+  ctx.fillText("YOU WIN", GAME_WIDTH / 2, 300);
+  // the harbour names the keeper's deeds back, in both voices
+  ctx.font = "20px Georgia, serif";
+  ctx.fillStyle = "#ffe9c9";
+  endingDeedSummary(state).forEach((line, i) => {
+    const wrapped = wrapText(line, GAME_WIDTH - 180, "20px Georgia, serif");
+    wrapped.forEach((part, j) => ctx.fillText(part, GAME_WIDTH / 2, 348 + i * 52 + j * 24));
+  });
+  ctx.font = "21px Georgia, serif";
   ctx.fillStyle = "#dbe7fa";
-  ctx.fillText("Luma, keeper of the Gulldock light, kept the last light burning.", GAME_WIDTH / 2, 400);
-  ctx.fillText("Thank you for playing Last Light at Gulldock.", GAME_WIDTH / 2, 434);
+  ctx.fillText("Thank you for playing Last Light at Gulldock.", GAME_WIDTH / 2, 486);
+  // the keeper's full hands stay visible under the ending
+  drawInventoryStrip(ctx, state);
 
   const hovered = pointInRect(state.mouse.x, state.mouse.y, AGAIN_BUTTON);
   ctx.fillStyle = hovered ? "#ffd23e" : "#f7e8c3";
@@ -359,8 +397,10 @@ function renderGame() {
     return;
   }
   drawSceneById(ctx, state, elapsedTime);
-  drawHotspotHighlightsAndLabel();
   drawKeeperLuma(ctx, state, elapsedTime);
+  // Labels draw after the keeper so a name pill is never hidden behind
+  // her hat in a still screenshot.
+  drawHotspotHighlightsAndLabel();
   drawControlsHint();
   drawMuteButton();
   drawDialogueBox();
