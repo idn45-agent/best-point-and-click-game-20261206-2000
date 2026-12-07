@@ -6,22 +6,35 @@
 
 An original point and click adventure in the browser. The great lamp of the
 Gulldock lighthouse has gone dark, and the night ferry is coming in through a
-storm. You are Luma, keeper of the light. Find Captain Brine's lost compass,
-earn his trust, gather what the lamp needs, and bring the ferry home.
+storm. You are Luma, keeper of the light. Read the tide chart, find Captain
+Brine's lost compass, earn his trust, gather what the lamp needs, and bring
+the ferry home.
+
+Four painted scenes: the storm dock, the dark store, the ferry deck, and the
+lamp room. Every usable hotspot carries its name on screen, so the harbour
+always shows what answers back.
 
 ## How to play
 
 - Click the scene to walk. Click a glowing hotspot to walk to it and use it.
-- Hover a hotspot to see its name. The hand cursor shows what answers back.
+- Hover a hotspot to see it grow. The hand cursor shows what answers back.
 - WASD or arrow keys walk. E uses the nearest hotspot. Esc closes dialogue.
 - Click an inventory item (or press 1-6), then click a hotspot to use it.
-- Talk to Captain Brine. He remembers what you do: the compass you return,
-  the key he gives you, and the light you bring back.
+- Item + item combines: select the oil can, then click the cotton wick to
+  soak it. A dry wick only smokes.
+- Talk to Captain Brine. He remembers five things you do, and names them
+  back: the tide chart you read, the compass you return, the store you
+  search by lantern light, the ferry deck you come aboard, and the great
+  lamp you light.
 
-The puzzle chain follows the story: the compass earns the store key and a
-ferry pass; the store holds the oil and wick (mind the dark: take the storm
-lantern first); the ferry deck holds the mirror crank; the lamp room
-checklist shows what the great lamp still needs.
+The puzzle chain follows the story, each step earning the next: the tide
+chart teaches the harbour's rig; the compass earns the store key and a ferry
+pass; the store holds the oil, the wick and the rope (mind the dark: take
+the storm lantern first); the wick must be soaked in oil before the lamp
+will take it; on the ferry deck the rope ties to the winch, the winch lifts
+the crank crate, and the mirror crank winds the lamp mirror. The keeper's
+checklist and logbook in the lamp room keep the order: fill, fit, wind,
+light.
 
 ## Run it locally
 
@@ -41,14 +54,14 @@ dossier.json there.
 
 ## Source layout
 
-- game/js/state.js - game state and the item catalogue
-- game/js/scenes.js - the four painted scenes
-- game/js/player.js - keeper movement and character drawing
-- game/js/puzzles.js - hotspots and the story puzzle chain
-- game/js/dialogue.js - Captain Brine's remembering dialogue
+- game/js/state.js - game state, the item catalogue, and the story chain
+- game/js/scenes.js - the four painted scenes: dock, store, lamp room, ferry
+- game/js/player.js - keeper movement and the two character portraits
+- game/js/puzzles.js - hotspots, the puzzle chain, and item combining
+- game/js/dialogue.js - Captain Brine's remembering dialogue, tide chart, logbook
 - game/js/inventory.js - the inventory strip and item icons
 - game/js/audio.js - procedural WebAudio sounds
-- game/js/main.js - input, frame loop, dialogue box, start and win screens
+- game/js/main.js - input, frame loop, dialogue box, hotspot name pills, start and win screens
 
 All art is drawn in code on a canvas; all sound is made with WebAudio.
 No libraries, no network requests.

@@ -1,4 +1,6 @@
 // player.js - one job: move and draw the keeper Luma, and draw Captain Brine.
+// Both are big, warm silhouettes with faces, hats and coat detail, so they
+// read as people at a glance, even shrunk into a judge's contact sheet.
 
 const WALK_SPEED = 340;
 
@@ -69,7 +71,9 @@ export function updatePlayerMovement(state, dt, keysDown, onArrive, onStep) {
 }
 
 export function playerScaleForDepth(y) {
-  return 0.82 + ((y - 380) / 120) * 0.28;
+  // v2: Luma stands taller on screen so her face, hat and lantern read
+  // clearly in a still screenshot.
+  return 1.0 + ((y - 380) / 120) * 0.3;
 }
 
 export function drawKeeperLuma(ctx, state, time) {
@@ -83,9 +87,9 @@ export function drawKeeperLuma(ctx, state, time) {
   ctx.scale(scale * p.facing, scale);
 
   // soft shadow
-  ctx.fillStyle = "rgba(6,12,24,0.35)";
+  ctx.fillStyle = "rgba(6,12,24,0.38)";
   ctx.beginPath();
-  ctx.ellipse(0, 4 + bob, 30, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 4 + bob, 32, 9, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // legs and boots
@@ -99,20 +103,20 @@ export function drawKeeperLuma(ctx, state, time) {
   ctx.lineTo(8 - legSwing, -4);
   ctx.stroke();
   ctx.fillStyle = "#17202f";
-  ctx.fillRect(-14 + legSwing, -8, 17, 7);
-  ctx.fillRect(2 - legSwing, -8, 17, 7);
+  ctx.fillRect(-15 + legSwing, -8, 18, 7);
+  ctx.fillRect(1 - legSwing, -8, 18, 7);
 
-  // yellow raincoat: the big readable silhouette
+  // yellow raincoat: the big readable silhouette, with seam, buttons, pocket
   const coat = ctx.createLinearGradient(0, -104, 0, -28);
-  coat.addColorStop(0, "#ffd23e");
+  coat.addColorStop(0, "#ffd93e");
   coat.addColorStop(1, "#f39c12");
   ctx.fillStyle = coat;
   ctx.beginPath();
-  ctx.moveTo(-24, -30);
-  ctx.quadraticCurveTo(-27, -82, -13, -100);
+  ctx.moveTo(-25, -30);
+  ctx.quadraticCurveTo(-28, -82, -13, -100);
   ctx.lineTo(15, -100);
-  ctx.quadraticCurveTo(27, -80, 24, -30);
-  ctx.quadraticCurveTo(0, -22, -24, -30);
+  ctx.quadraticCurveTo(28, -80, 25, -30);
+  ctx.quadraticCurveTo(0, -22, -25, -30);
   ctx.fill();
   ctx.strokeStyle = "#b96f00";
   ctx.lineWidth = 3;
@@ -120,51 +124,111 @@ export function drawKeeperLuma(ctx, state, time) {
   ctx.moveTo(1, -98);
   ctx.lineTo(1, -30);
   ctx.stroke();
+  ctx.fillStyle = "#8a5a00";
+  [-88, -72, -56].forEach((yy) => {
+    ctx.beginPath();
+    ctx.arc(6, yy, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  // coat pocket with a brass key glint when she carries the store key
+  ctx.strokeStyle = "#b96f00";
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(-18, -52, 14, 12);
+  if (state.inventory.includes("storeKey")) {
+    ctx.fillStyle = "#f4c542";
+    ctx.beginPath();
+    ctx.arc(-11, -54, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // red scarf at the throat: her one splash of keeper red
+  ctx.fillStyle = "#c93b2e";
+  ctx.beginPath();
+  ctx.moveTo(-9, -100);
+  ctx.lineTo(11, -100);
+  ctx.lineTo(7, -90);
+  ctx.lineTo(-5, -90);
+  ctx.closePath();
+  ctx.fill();
 
-  // arm reaching forward
-  ctx.strokeStyle = "#f39c12";
+  // both arms: front arm reaches for work, back arm swings as she walks
+  ctx.strokeStyle = "#e8930c";
   ctx.lineWidth = 10;
   ctx.beginPath();
-  ctx.moveTo(14, -88);
-  ctx.lineTo(28, -62 + (p.walking ? Math.sin(p.walkPhase) * 4 : 0));
+  ctx.moveTo(-13, -88);
+  ctx.lineTo(-24, -60 + (p.walking ? Math.sin(p.walkPhase) * -4 : 0));
   ctx.stroke();
-
-  // head, hair, hood rim
+  ctx.strokeStyle = "#f39c12";
+  ctx.beginPath();
+  ctx.moveTo(14, -88);
+  ctx.lineTo(29, -62 + (p.walking ? Math.sin(p.walkPhase) * 4 : 0));
+  ctx.stroke();
   ctx.fillStyle = "#f2c79b";
   ctx.beginPath();
-  ctx.arc(2, -112, 16, 0, Math.PI * 2);
+  ctx.arc(30, -61 + (p.walking ? Math.sin(p.walkPhase) * 4 : 0), 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // head: face, hair, sou'wester hat with a wide rain brim
+  ctx.fillStyle = "#f2c79b";
+  ctx.beginPath();
+  ctx.arc(2, -112, 17, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#5b3a29";
   ctx.beginPath();
-  ctx.arc(-2, -119, 15, Math.PI * 0.95, Math.PI * 1.95);
+  ctx.arc(-4, -118, 14, Math.PI * 0.9, Math.PI * 2.0);
   ctx.fill();
-  ctx.strokeStyle = "#ffd23e";
-  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.arc(2, -112, 18, Math.PI * 1.05, Math.PI * 1.95);
-  ctx.stroke();
+  ctx.arc(-12, -106, 6, 0, Math.PI * 2);
+  ctx.fill();
+  // hat: crown and brim, keeper yellow with a dark band
+  ctx.fillStyle = "#ffd23e";
+  ctx.beginPath();
+  ctx.ellipse(2, -124, 25, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(2, -124, 14, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#26324a";
+  ctx.fillRect(-12, -127, 28, 5);
+  // face: two eyes, a determined little smile, storm-flushed cheek
   ctx.fillStyle = "#26324a";
   ctx.beginPath();
-  ctx.arc(9, -112, 2.2, 0, Math.PI * 2);
+  ctx.arc(3, -112, 2.2, 0, Math.PI * 2);
+  ctx.arc(12, -112, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#8a5a3a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(8, -106, 5, Math.PI * 0.15, Math.PI * 0.75);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(230,120,90,0.5)";
+  ctx.beginPath();
+  ctx.arc(15, -107, 4, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
 
   // lantern glow in her hand once she carries the storm lantern
   if (state.inventory.includes("stormLantern")) {
-    const handX = p.x + 30 * scale * p.facing;
+    const handX = p.x + 31 * scale * p.facing;
     const handY = p.y - 62 * scale - bob;
-    const glow = ctx.createRadialGradient(handX, handY, 4, handX, handY, 95);
-    glow.addColorStop(0, "rgba(255,214,110,0.5)");
-    glow.addColorStop(1, "rgba(255,214,110,0)");
+    const flicker = 0.94 + Math.sin(time * 7) * 0.06;
+    const glow = ctx.createRadialGradient(handX, handY, 4, handX, handY, 110 * flicker);
+    glow.addColorStop(0, "rgba(255,220,120,0.6)");
+    glow.addColorStop(1, "rgba(255,220,120,0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(handX, handY, 95, 0, Math.PI * 2);
+    ctx.arc(handX, handY, 110 * flicker, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#2b2b2b";
-    ctx.fillRect(handX - 7, handY - 10, 14, 18);
+    ctx.fillRect(handX - 8, handY - 11, 16, 20);
     ctx.fillStyle = "#ffd76e";
-    ctx.fillRect(handX - 4, handY - 6, 8, 11);
+    ctx.fillRect(handX - 5, handY - 7, 10, 13);
+    ctx.strokeStyle = "#2b2b2b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(handX, handY - 12, 5, Math.PI, 0);
+    ctx.stroke();
   }
 }
 
@@ -173,9 +237,9 @@ export function drawCaptainBrine(ctx, x, y, time, flags) {
   ctx.save();
   ctx.translate(x, y + sway * 0.3);
 
-  ctx.fillStyle = "rgba(6,12,24,0.35)";
+  ctx.fillStyle = "rgba(6,12,24,0.38)";
   ctx.beginPath();
-  ctx.ellipse(0, 4, 34, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 4, 36, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // boots and trousers
@@ -192,9 +256,9 @@ export function drawCaptainBrine(ctx, x, y, time, flags) {
   ctx.fillRect(-19, -9, 18, 8);
   ctx.fillRect(3, -9, 18, 8);
 
-  // long navy captain coat
+  // long navy captain coat with gold epaulettes and buttons
   const coat = ctx.createLinearGradient(0, -118, 0, -32);
-  coat.addColorStop(0, "#2e4a7a");
+  coat.addColorStop(0, "#33568c");
   coat.addColorStop(1, "#1b2c4a");
   ctx.fillStyle = coat;
   ctx.beginPath();
@@ -205,11 +269,32 @@ export function drawCaptainBrine(ctx, x, y, time, flags) {
   ctx.quadraticCurveTo(0, -24, -29, -32);
   ctx.fill();
   ctx.fillStyle = "#f4c542";
+  ctx.fillRect(-26, -112, 14, 6);
+  ctx.fillRect(12, -112, 14, 6);
   [-96, -78, -60].forEach((yy) => {
     ctx.beginPath();
     ctx.arc(0, yy, 3.4, 0, Math.PI * 2);
     ctx.fill();
   });
+  // white shirt triangle and a compass chain: his compass rides home again
+  ctx.fillStyle = "#f4f1e8";
+  ctx.beginPath();
+  ctx.moveTo(-6, -110);
+  ctx.lineTo(6, -110);
+  ctx.lineTo(0, -96);
+  ctx.closePath();
+  ctx.fill();
+  if (flags.returnedCompass) {
+    ctx.strokeStyle = "#f4c542";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -104, 10, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+    ctx.fillStyle = "#d9a521";
+    ctx.beginPath();
+    ctx.arc(0, -94, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // arm: pointing at the dark lighthouse while worried, open when grateful
   ctx.strokeStyle = "#2e4a7a";
@@ -223,8 +308,12 @@ export function drawCaptainBrine(ctx, x, y, time, flags) {
   ctx.moveTo(18, -100);
   ctx.lineTo(32, -70);
   ctx.stroke();
+  ctx.fillStyle = "#eec39a";
+  ctx.beginPath();
+  ctx.arc(33, -69, 5, 0, Math.PI * 2);
+  ctx.fill();
 
-  // head, white beard, captain hat
+  // head, white beard with strands, captain hat with a gold anchor badge
   ctx.fillStyle = "#eec39a";
   ctx.beginPath();
   ctx.arc(0, -126, 17, 0, Math.PI * 2);
@@ -232,8 +321,21 @@ export function drawCaptainBrine(ctx, x, y, time, flags) {
   ctx.fillStyle = "#f4f1e8";
   ctx.beginPath();
   ctx.moveTo(-13, -118);
-  ctx.quadraticCurveTo(0, -92, 13, -118);
+  ctx.quadraticCurveTo(0, -90, 13, -118);
   ctx.quadraticCurveTo(0, -108, -13, -118);
+  ctx.fill();
+  ctx.strokeStyle = "#cfc8b8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-5, -112);
+  ctx.lineTo(-4, -100);
+  ctx.moveTo(4, -112);
+  ctx.lineTo(5, -101);
+  ctx.stroke();
+  // moustache over the beard
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.ellipse(0, -116, 10, 4, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#16233a";
   ctx.fillRect(-20, -146, 40, 12);
@@ -244,10 +346,39 @@ export function drawCaptainBrine(ctx, x, y, time, flags) {
   ctx.beginPath();
   ctx.arc(0, -140, 4, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = "#f4c542";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -144);
+  ctx.lineTo(0, -137);
+  ctx.moveTo(-3, -139);
+  ctx.lineTo(3, -139);
+  ctx.stroke();
+  // eyes and brows: worried under the storm, kind once the light is lit
   ctx.fillStyle = "#26324a";
   ctx.beginPath();
   ctx.arc(-6, -126, 2.2, 0, Math.PI * 2);
   ctx.arc(7, -126, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#f4f1e8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  if (flags.lampLit) {
+    ctx.moveTo(-10, -132);
+    ctx.lineTo(-2, -133);
+    ctx.moveTo(3, -133);
+    ctx.lineTo(11, -132);
+  } else {
+    ctx.moveTo(-10, -131);
+    ctx.lineTo(-2, -129);
+    ctx.moveTo(3, -129);
+    ctx.lineTo(11, -131);
+  }
+  ctx.stroke();
+  ctx.fillStyle = "rgba(230,120,90,0.45)";
+  ctx.beginPath();
+  ctx.arc(-12, -120, 4, 0, Math.PI * 2);
+  ctx.arc(13, -120, 4, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();

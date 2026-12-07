@@ -5,7 +5,7 @@ import { GAME_WIDTH, GAME_HEIGHT, SCENE_HEIGHT, DIALOG_TOP, INVENTORY_TOP, creat
 import { drawSceneById } from "./scenes.js";
 import { drawKeeperLuma, updatePlayerMovement, orderPlayerToWalkTo } from "./player.js";
 import { drawInventoryStrip, inventoryItemAtPoint, inventorySlotRect } from "./inventory.js";
-import { visibleHotspots, hotspotAtPoint, nearestHotspotToPlayer, objectiveText } from "./puzzles.js";
+import { visibleHotspots, hotspotAtPoint, nearestHotspotToPlayer, objectiveText, tryCombineItems } from "./puzzles.js";
 import { closeDialogue } from "./dialogue.js";
 import { ensureAudioStarted, setMuted, playClickSound, playFootstepSound } from "./audio.js";
 
@@ -100,14 +100,25 @@ function drawDialogueBox() {
     ctx.fillText(state.dialog.speaker + ":", 28, DIALOG_TOP + 8);
     const speakerWidth = ctx.measureText(state.dialog.speaker + ": ").width;
     ctx.fillStyle = "#ffffff";
-    ctx.font = "21px Georgia, serif";
-    const lines = wrapDialogueText(
+    // Long remembering speeches shrink a touch so no words are ever cut off.
+    let dialogFont = "21px Georgia, serif";
+    let lines = wrapDialogueText(
       state.dialog.text,
       GAME_WIDTH - 56 - speakerWidth,
       GAME_WIDTH - 56,
-      "21px Georgia, serif"
-    ).slice(0, 3);
-    lines.forEach((line, i) => {
+      dialogFont
+    );
+    if (lines.length > 3) {
+      dialogFont = "19px Georgia, serif";
+      lines = wrapDialogueText(
+        state.dialog.text,
+        GAME_WIDTH - 56 - speakerWidth,
+        GAME_WIDTH - 56,
+        dialogFont
+      );
+    }
+    ctx.font = dialogFont;
+    lines.slice(0, 3).forEach((line, i) => {
       const x = i === 0 ? 28 + speakerWidth : 28;
       ctx.fillText(line, x, DIALOG_TOP + 8 + i * 24);
     });
@@ -143,13 +154,13 @@ function drawDialogueBox() {
 function drawControlsHint() {
   ctx.fillStyle = "rgba(10,18,34,0.72)";
   ctx.beginPath();
-  ctx.roundRect(14, 12, 560, 34, 9);
+  ctx.roundRect(14, 12, 672, 34, 9);
   ctx.fill();
   ctx.fillStyle = "#dbe7fa";
   ctx.font = "16px Georgia, serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("Click: walk / use   WASD or arrows: walk   E: use nearest   1-6: item   Esc: close", 26, 30);
+  ctx.fillText("Click: walk / use   WASD: walk   E: use nearest   1-6: item (item+item combines)   Esc: close", 26, 30);
 }
 
 function drawMuteButton() {
@@ -197,26 +208,36 @@ function drawHotspotHighlightsAndLabel() {
     ctx.restore();
   }
 
-  const hovered = visibleHotspots(state).find((h) => h.id === state.hoverHotspotId);
-  if (hovered) {
-    const label = state.selectedItemId
-      ? "Use " + ITEM_CATALOGUE[state.selectedItemId].name + " on " + hovered.label
-      : hovered.label;
-    ctx.font = "bold 24px Georgia, serif";
-    const w = ctx.measureText(label).width + 34;
-    const lx = Math.max(10, Math.min(GAME_WIDTH - w - 10, hovered.x + hovered.w / 2 - w / 2));
-    const ly = Math.max(52, hovered.y - 46);
-    ctx.fillStyle = "#fff7d6";
+  // v2: every usable hotspot carries its name on a parchment pill at all
+  // times, so a still screenshot shows what can be used without hovering.
+  // The hovered pill grows, and names the selected item when one is held.
+  for (const h of visibleHotspots(state)) {
+    const hovered = state.hoverHotspotId === h.id;
+    const label =
+      hovered && state.selectedItemId
+        ? "Use " + ITEM_CATALOGUE[state.selectedItemId].name + " on " + h.label
+        : h.label;
+    ctx.font = hovered ? "bold 20px Georgia, serif" : "bold 18px Georgia, serif";
+    const pillH = hovered ? 36 : 30;
+    const w = ctx.measureText(label).width + 28;
+    const lx = Math.max(8, Math.min(GAME_WIDTH - w - 8, h.x + h.w / 2 - w / 2));
+    // Most pills float above their hotspot. A few sit inside the hotspot's
+    // top edge (store door, gangplank, stairs) so painted signs and faces
+    // stay clear, and the winch pill rides higher to miss its neighbours.
+    let ly = h.y - pillH - 8 + (h.labelDy || 0);
+    if (h.labelInside) ly = h.y + 8 + (h.labelDy || 0);
+    ly = Math.max(54, Math.min(SCENE_HEIGHT - pillH - 6, ly));
+    ctx.fillStyle = hovered ? "#ffd23e" : "#fff7d6";
     ctx.strokeStyle = "#b96f00";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = hovered ? 4 : 3;
     ctx.beginPath();
-    ctx.roundRect(lx, ly, w, 38, 10);
+    ctx.roundRect(lx, ly, w, pillH, 10);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = "#2e2114";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, lx + w / 2, ly + 20);
+    ctx.fillText(label, lx + w / 2, ly + pillH / 2 + 1);
   }
 }
 
@@ -274,8 +295,8 @@ function drawStartScreen() {
   ctx.font = "22px Georgia, serif";
   ctx.fillStyle = "#dbe7fa";
   ctx.fillText("Click to walk and use. WASD or arrow keys walk too. E uses the nearest hotspot.", GAME_WIDTH / 2, 340);
-  ctx.fillText("Click an inventory item, then a hotspot, to use it. Esc closes dialogue.", GAME_WIDTH / 2, 374);
-  ctx.fillText("Talk to Captain Brine. He remembers what you do.", GAME_WIDTH / 2, 408);
+  ctx.fillText("Click an item, then a hotspot. Item + item combines. Esc closes dialogue.", GAME_WIDTH / 2, 374);
+  ctx.fillText("Read the tide chart. Talk to Captain Brine. He remembers what you do.", GAME_WIDTH / 2, 408);
 
   const hovered = pointInRect(state.mouse.x, state.mouse.y, START_BUTTON);
   ctx.fillStyle = hovered ? "#ffd23e" : "#f7e8c3";
@@ -304,7 +325,7 @@ function drawWinScreen() {
   ctx.fillStyle = "#ffffff";
   ctx.font = "26px Georgia, serif";
   ctx.fillText("The beam turns over the storm. Captain Brine brings the ferry in,", GAME_WIDTH / 2, 248);
-  ctx.fillText("his compass back in his coat, the dock lights warm in the rain.", GAME_WIDTH / 2, 284);
+  ctx.fillText("compass home, chart read, winch turned, dock lights warm in the rain.", GAME_WIDTH / 2, 284);
   ctx.font = "bold 30px Georgia, serif";
   ctx.fillStyle = "#ffe98a";
   ctx.fillText("YOU WIN", GAME_WIDTH / 2, 352);
@@ -348,7 +369,10 @@ function renderGame() {
 }
 
 function triggerHotspot(hotspot) {
-  state.selectedItemId = null;
+  // The selected item stays selected while the hotspot answers, so using
+  // the dry wick on the lamp can be refused until it is soaked. The
+  // selection survives a refusal (the keeper still holds the item ready);
+  // it clears when the item is consumed, combined, or clicked again.
   hotspot.use(state);
 }
 
@@ -434,8 +458,14 @@ canvas.addEventListener("pointerdown", (event) => {
   if (point.y >= INVENTORY_TOP) {
     const itemId = inventoryItemAtPoint(state, point.x, point.y);
     if (itemId) {
+      // Item on item combines: oil on the dry wick makes the soaked wick.
+      if (state.selectedItemId && state.selectedItemId !== itemId) {
+        if (tryCombineItems(state, state.selectedItemId, itemId)) return;
+        state.narration =
+          ITEM_CATALOGUE[state.selectedItemId].name + " and " + ITEM_CATALOGUE[itemId].name + " do not combine. The tide chart knows the one true mixture.";
+      }
       state.selectedItemId = state.selectedItemId === itemId ? null : itemId;
-      if (state.selectedItemId) state.narration = ITEM_CATALOGUE[itemId].name + " selected. Now click a hotspot to use it.";
+      if (state.selectedItemId) state.narration = ITEM_CATALOGUE[itemId].name + " selected. Now click a hotspot to use it, or another item to combine.";
     }
     return;
   }
@@ -481,6 +511,7 @@ window.addEventListener("keydown", (event) => {
   const itemIndex = Number(key) - 1;
   if (itemIndex >= 0 && itemIndex < state.inventory.length) {
     const itemId = state.inventory[itemIndex];
+    if (state.selectedItemId && state.selectedItemId !== itemId && tryCombineItems(state, state.selectedItemId, itemId)) return;
     state.selectedItemId = state.selectedItemId === itemId ? null : itemId;
   }
 });

@@ -103,6 +103,45 @@ export function drawItemIcon(ctx, itemId, cx, cy, size) {
     ctx.moveTo(8, -6);
     ctx.quadraticCurveTo(18, -16, 14, -24);
     ctx.stroke();
+  } else if (itemId === "soakedWick") {
+    // the same wick box, now amber with oil and a wet sheen
+    ctx.fillStyle = "#e8d9b0";
+    ctx.fillRect(-20, -20, 40, 40);
+    ctx.strokeStyle = "#8a6a2a";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-20, -20, 40, 40);
+    ctx.fillStyle = "rgba(217,165,33,0.45)";
+    ctx.fillRect(-20, 4, 40, 16);
+    ctx.strokeStyle = "#7a5a10";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 2, 11, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(8, -6);
+    ctx.quadraticCurveTo(18, -16, 14, -24);
+    ctx.stroke();
+    ctx.fillStyle = "#f4c542";
+    ctx.beginPath();
+    ctx.arc(-10, -12, 3, 0, Math.PI * 2);
+    ctx.arc(12, 12, 3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (itemId === "ropeCoil") {
+    ctx.strokeStyle = "#d9c08a";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, 2, 19, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#b09a5e";
+    ctx.beginPath();
+    ctx.arc(0, 2, 11, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#d9c08a";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(14, -8);
+    ctx.quadraticCurveTo(24, -18, 20, -26);
+    ctx.stroke();
   } else if (itemId === "mirrorCrank") {
     ctx.strokeStyle = "#f4c542";
     ctx.lineWidth = 8;
@@ -146,6 +185,9 @@ export function drawInventoryStrip(ctx, state) {
   ctx.fillStyle = "#b9c7de";
   ctx.fillText("click an item,", 22, INVENTORY_TOP + 56);
   ctx.fillText("then a hotspot", 22, INVENTORY_TOP + 76);
+  ctx.font = "14px Georgia, serif";
+  ctx.fillStyle = "#8fa6c4";
+  ctx.fillText("item + item combines", 22, INVENTORY_TOP + 93);
 
   for (let i = 0; i < 6; i++) {
     const rect = inventorySlotRect(i);

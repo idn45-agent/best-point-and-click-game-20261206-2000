@@ -1,31 +1,80 @@
 // scenes.js - one job: paint the four scenes with canvas shapes.
-// Big warm shapes on a storm-blue night, so every scene reads at a glance.
+// Big warm shapes on a storm-blue night, so every scene reads at a glance:
+// a richer sky with stars and gulls, moonlight on the water, textured dock
+// planks with labelled crates, a tide chart board, signal flags, a ferry
+// with lit windows, a dark store lit by the keeper's lantern, a lamp room
+// with checklist and logbook, and a ferry deck winch that lifts the crank.
 
 import { GAME_WIDTH, SCENE_HEIGHT } from "./state.js";
 import { drawCaptainBrine } from "./player.js";
 
 function paintStormSky(ctx, time, horizonY) {
   const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-  sky.addColorStop(0, "#10233f");
-  sky.addColorStop(0.55, "#1d3f63");
-  sky.addColorStop(1, "#2e6b7a");
+  sky.addColorStop(0, "#0a1a33");
+  sky.addColorStop(0.45, "#173a5f");
+  sky.addColorStop(0.8, "#2a6480");
+  sky.addColorStop(1, "#3d8296");
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, GAME_WIDTH, horizonY);
 
-  // moon behind storm clouds
+  // stars through gaps in the storm cloud
+  ctx.fillStyle = "rgba(255,246,216,0.8)";
+  const stars = [[70, 40], [210, 88], [330, 30], [470, 66], [620, 26], [730, 80], [850, 38], [1080, 120], [140, 130], [540, 110]];
+  stars.forEach(([x, y], i) => {
+    const twinkle = 0.5 + Math.sin(time * 2 + i * 1.7) * 0.3;
+    ctx.globalAlpha = twinkle;
+    ctx.beginPath();
+    ctx.arc(x, y, 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // moon with a soft halo, half veiled by cloud
+  const halo = ctx.createRadialGradient(1010, 72, 10, 1010, 72, 110);
+  halo.addColorStop(0, "rgba(247,236,200,0.5)");
+  halo.addColorStop(1, "rgba(247,236,200,0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(1010, 72, 110, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = "#f7ecc8";
   ctx.beginPath();
   ctx.arc(1010, 72, 34, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "rgba(16,35,63,0.55)";
+  ctx.fillStyle = "rgba(200,190,160,0.6)";
   ctx.beginPath();
-  ctx.ellipse(990, 84, 70, 22, 0, 0, Math.PI * 2);
-  ctx.ellipse(180, 60, 130, 30, 0, 0, Math.PI * 2);
-  ctx.ellipse(560, 44, 160, 26, 0, 0, Math.PI * 2);
+  ctx.arc(998, 62, 6, 0, Math.PI * 2);
+  ctx.arc(1022, 84, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(13,30,54,0.6)";
+  ctx.beginPath();
+  ctx.ellipse(990, 88, 74, 22, 0, 0, Math.PI * 2);
+  ctx.ellipse(180, 60, 140, 30, 0, 0, Math.PI * 2);
+  ctx.ellipse(560, 44, 170, 26, 0, 0, Math.PI * 2);
+  ctx.ellipse(760, 96, 110, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(24,48,80,0.45)";
+  ctx.beginPath();
+  ctx.ellipse(320, 104, 150, 20, 0, 0, Math.PI * 2);
+  ctx.ellipse(880, 30, 130, 18, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // distant headland
-  ctx.fillStyle = "#17324d";
+  // gulls riding the storm wind
+  ctx.strokeStyle = "rgba(240,248,255,0.85)";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  [[240, 120, 0], [420, 86, 2.1], [660, 140, 4.2]].forEach(([gx, gy, phase]) => {
+    const flap = Math.sin(time * 6 + phase) * 6;
+    const drift = Math.sin(time * 0.4 + phase) * 14;
+    ctx.beginPath();
+    ctx.moveTo(gx + drift - 16, gy + flap);
+    ctx.quadraticCurveTo(gx + drift - 6, gy - 6, gx + drift, gy);
+    ctx.quadraticCurveTo(gx + drift + 6, gy - 6, gx + drift + 16, gy + flap);
+    ctx.stroke();
+  });
+
+  // distant headland with a tiny far lighthouse blink
+  ctx.fillStyle = "#142e4a";
   ctx.beginPath();
   ctx.moveTo(0, horizonY);
   ctx.quadraticCurveTo(240, horizonY - 66, 520, horizonY - 22);
@@ -33,14 +82,29 @@ function paintStormSky(ctx, time, horizonY) {
   ctx.lineTo(GAME_WIDTH, horizonY);
   ctx.closePath();
   ctx.fill();
+  if (Math.sin(time * 1.2) > 0.55) {
+    ctx.fillStyle = "#ffe98a";
+    ctx.beginPath();
+    ctx.arc(468, horizonY - 34, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function paintSea(ctx, time, topY, bottomY) {
   const sea = ctx.createLinearGradient(0, topY, 0, bottomY);
-  sea.addColorStop(0, "#256b7d");
+  sea.addColorStop(0, "#2b7589");
   sea.addColorStop(1, "#123a52");
   ctx.fillStyle = sea;
   ctx.fillRect(0, topY, GAME_WIDTH, bottomY - topY);
+
+  // moonlight path shimmering on the water under the moon
+  ctx.fillStyle = "rgba(247,236,200,0.35)";
+  for (let i = 0; i < 9; i++) {
+    const y = topY + 10 + i * 11;
+    const w = 26 + i * 7 + Math.sin(time * 3 + i * 2.2) * 8;
+    ctx.fillRect(1010 - w / 2, y, w, 3);
+  }
+
   ctx.strokeStyle = "rgba(210,240,255,0.5)";
   ctx.lineWidth = 3;
   ctx.lineCap = "round";
@@ -52,6 +116,15 @@ function paintSea(ctx, time, topY, bottomY) {
       ctx.arc(x, y, 22, Math.PI * 1.08, Math.PI * 1.72);
       ctx.stroke();
     }
+  }
+  // foam flecks
+  ctx.fillStyle = "rgba(230,246,255,0.5)";
+  for (let i = 0; i < 14; i++) {
+    const x = (i * 137 + time * 30) % GAME_WIDTH;
+    const y = topY + 8 + ((i * 29) % Math.max(10, bottomY - topY - 16));
+    ctx.beginPath();
+    ctx.ellipse(x, y, 7, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
@@ -68,9 +141,38 @@ function paintRain(ctx, time) {
   ctx.stroke();
 }
 
+// A string of harbour signal flags between two points.
+function paintSignalFlags(ctx, x1, y1, x2, y2, time) {
+  ctx.strokeStyle = "rgba(30,20,10,0.7)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.quadraticCurveTo((x1 + x2) / 2, Math.max(y1, y2) + 26, x2, y2);
+  ctx.stroke();
+  const colors = ["#c93b2e", "#f4c542", "#2e7d32", "#3a6ea5", "#f7e8c3", "#c93b2e"];
+  colors.forEach((color, i) => {
+    const t = (i + 0.5) / colors.length;
+    const x = x1 + (x2 - x1) * t;
+    const sag = Math.sin(t * Math.PI) * 22;
+    const y = y1 + (y2 - y1) * t + sag;
+    const wave = Math.sin(time * 5 + i * 1.3) * 3;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x - 9, y);
+    ctx.lineTo(x + 9, y);
+    ctx.lineTo(x, y + 16 + wave);
+    ctx.closePath();
+    ctx.fill();
+  });
+}
+
 function paintWoodenDock(ctx, topY) {
-  ctx.fillStyle = "#6d4a2f";
+  const wood = ctx.createLinearGradient(0, topY, 0, SCENE_HEIGHT);
+  wood.addColorStop(0, "#7a5230");
+  wood.addColorStop(1, "#5a3a20");
+  ctx.fillStyle = wood;
   ctx.fillRect(0, topY, GAME_WIDTH, SCENE_HEIGHT - topY);
+  // plank seams with a slight perspective slant
   ctx.strokeStyle = "#4c3018";
   ctx.lineWidth = 4;
   for (let x = 0; x <= GAME_WIDTH; x += 96) {
@@ -79,15 +181,49 @@ function paintWoodenDock(ctx, topY) {
     ctx.lineTo(x - 18, SCENE_HEIGHT);
     ctx.stroke();
   }
+  // wood grain and knots
+  ctx.strokeStyle = "rgba(60,38,16,0.4)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 22; i++) {
+    const x = (i * 173) % GAME_WIDTH;
+    const y = topY + 14 + ((i * 37) % 70);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 30, y + 3, x + 62, y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(60,38,16,0.55)";
+  [[150, 448], [430, 470], [700, 442], [980, 466], [300, 486], [860, 488]].forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, 6, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  // rain puddles catching the light
+  [[250, 478, 54], [620, 486, 70], [1010, 480, 48]].forEach(([x, y, w]) => {
+    ctx.fillStyle = "rgba(160,205,235,0.28)";
+    ctx.beginPath();
+    ctx.ellipse(x, y, w, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,240,200,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(x - 10, y - 1, w * 0.4, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
   ctx.strokeStyle = "rgba(255,214,150,0.18)";
   ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.moveTo(0, topY + 6);
   ctx.lineTo(GAME_WIDTH, topY + 6);
   ctx.stroke();
-  // dock posts down into the water line
+  // dock posts down into the water line, rope draped between two of them
   ctx.fillStyle = "#3c2712";
   [70, 420, 770, 1090].forEach((x) => ctx.fillRect(x, topY - 8, 20, 70));
+  ctx.strokeStyle = "#d9c08a";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(80, topY - 2);
+  ctx.quadraticCurveTo(250, topY + 26, 430, topY - 2);
+  ctx.stroke();
 }
 
 function paintLighthouseTower(ctx, lampLit, time) {
@@ -109,6 +245,16 @@ function paintLighthouseTower(ctx, lampLit, time) {
   ctx.lineWidth = 4;
   ctx.strokeRect(x + 18, 205, w - 36, 52);
   ctx.strokeRect(x + 14, 315, w - 28, 52);
+  // a small lit window halfway up, warm against the storm
+  ctx.fillStyle = "#ffd76e";
+  ctx.fillRect(x + 54, 272, 20, 26);
+  ctx.strokeStyle = "#22314d";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x + 54, 272, 20, 26);
+  ctx.beginPath();
+  ctx.moveTo(x + 64, 272);
+  ctx.lineTo(x + 64, 298);
+  ctx.stroke();
 
   // lamp room on top
   ctx.fillStyle = "#22314d";
@@ -229,19 +375,102 @@ function paintStoreShed(ctx, unlocked) {
   }
 }
 
-function paintCratesAndCompass(ctx, compassTaken, time) {
-  ctx.fillStyle = "#8a5f36";
-  ctx.fillRect(688, 372, 96, 76);
-  ctx.fillRect(712, 312, 78, 62);
-  ctx.strokeStyle = "#4c3018";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(688, 372, 96, 76);
-  ctx.strokeRect(712, 312, 78, 62);
+// The tide chart board: harbour knowledge nailed to two posts, with a tide
+// gauge ruled down its side. Reading it teaches the winch rig and the soak.
+function paintTideChartBoard(ctx, chartRead, time) {
+  // posts
+  ctx.fillStyle = "#3c2712";
+  ctx.fillRect(248, 300, 12, 148);
+  ctx.fillRect(316, 300, 12, 148);
+  // parchment board
+  ctx.fillStyle = "#f2e3ba";
+  ctx.fillRect(236, 300, 104, 122);
+  ctx.strokeStyle = "#6d4a2f";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(236, 300, 104, 122);
+  ctx.fillStyle = "#4c3018";
+  ctx.font = "bold 17px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("TIDE", 288, 318);
+  ctx.fillText("CHART", 288, 338);
+  // the tide curve, drawn like a harbourmaster's ink line
+  ctx.strokeStyle = "#2a6480";
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(688, 372);
-  ctx.lineTo(784, 448);
-  ctx.moveTo(712, 312);
-  ctx.lineTo(790, 374);
+  ctx.moveTo(246, 372);
+  ctx.quadraticCurveTo(266, 352, 286, 368);
+  ctx.quadraticCurveTo(306, 384, 330, 360);
+  ctx.stroke();
+  ctx.fillStyle = "#c93b2e";
+  ctx.beginPath();
+  ctx.arc(286, 368, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#4c3018";
+  ctx.font = "bold 12px Georgia, serif";
+  ctx.fillText("LOW 9:40", 288, 392);
+  ctx.font = "bold 11px Georgia, serif";
+  ctx.fillText("WINCH+ROPE", 288, 408);
+  // tide gauge ruled on the left post
+  ctx.fillStyle = "#e8e2d4";
+  ctx.fillRect(232, 368, 14, 64);
+  ctx.strokeStyle = "#22314d";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(232, 368, 14, 64);
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    ctx.moveTo(232, 378 + i * 12);
+    ctx.lineTo(240, 378 + i * 12);
+  }
+  ctx.stroke();
+  ctx.fillStyle = "#2a6480";
+  ctx.fillRect(232, 406, 14, 26);
+  if (chartRead) {
+    // a keeper's tick once the chart has been read
+    ctx.strokeStyle = "#2e7d32";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(322, 306);
+    ctx.lineTo(328, 314);
+    ctx.lineTo(338, 300);
+    ctx.stroke();
+  }
+}
+
+function paintCratesAndCompass(ctx, compassTaken, time) {
+  // labelled harbour crates: oil, wicks, and the Gulldock stamp
+  const crate = (x, y, w, h, label) => {
+    ctx.fillStyle = "#8a5f36";
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "#4c3018";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x, y, w, h);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y + h);
+    ctx.moveTo(x + w, y);
+    ctx.lineTo(x, y + h);
+    ctx.stroke();
+    ctx.fillStyle = "#f7e8c3";
+    ctx.font = "bold 14px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x + w / 2, y + h / 2);
+  };
+  crate(688, 372, 96, 76, "OIL");
+  crate(712, 312, 78, 62, "WICKS");
+  // a barrel beside the crates
+  ctx.fillStyle = "#6d4a2f";
+  ctx.beginPath();
+  ctx.ellipse(676, 424, 20, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#3c2712";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(657, 412);
+  ctx.lineTo(695, 412);
+  ctx.moveTo(657, 436);
+  ctx.lineTo(695, 436);
   ctx.stroke();
 
   if (!compassTaken) {
@@ -311,6 +540,12 @@ function paintFerryAtDock(ctx, time, lampLit) {
   ctx.fill();
   ctx.fillStyle = "#e8e2d4";
   ctx.fillRect(884, 352, 268, 12);
+  // the ferry's name painted on her hull
+  ctx.fillStyle = "#f7e8c3";
+  ctx.font = "bold 16px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("GULLDOCK FERRY", 1052, 400);
   ctx.fillStyle = "#f2ead8";
   ctx.fillRect(952, 268, 170, 86);
   ctx.strokeStyle = "#22314d";
@@ -318,21 +553,41 @@ function paintFerryAtDock(ctx, time, lampLit) {
   ctx.strokeRect(952, 268, 170, 86);
   ctx.fillStyle = "#22314d";
   ctx.fillRect(944, 256, 186, 14);
+  // lit cabin windows, one with a passenger's silhouette
   ctx.fillStyle = "#ffd76e";
   [968, 1006, 1044].forEach((x) => ctx.fillRect(x, 288, 26, 26));
   ctx.strokeStyle = "#22314d";
   ctx.lineWidth = 3;
   [968, 1006, 1044].forEach((x) => ctx.strokeRect(x, 288, 26, 26));
+  ctx.fillStyle = "#7a5a2a";
+  ctx.beginPath();
+  ctx.arc(1019, 300, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(1012, 304, 14, 10);
   ctx.fillStyle = "#22314d";
   ctx.font = "bold 19px Georgia, serif";
-  ctx.textAlign = "center";
   ctx.fillText("FERRY", 1037, 340);
+  // funnel with drifting smoke
   ctx.fillStyle = "#16233a";
   ctx.fillRect(1024, 196, 12, 80);
+  ctx.fillStyle = "#c93b2e";
+  ctx.fillRect(1022, 196, 16, 10);
+  ctx.fillStyle = "rgba(200,210,225,0.35)";
+  for (let i = 0; i < 3; i++) {
+    const drift = Math.sin(time * 0.9 + i * 2) * 8;
+    ctx.beginPath();
+    ctx.ellipse(1036 + drift + i * 10, 182 - i * 14, 10 + i * 4, 6 + i * 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle = "#f4c542";
   ctx.beginPath();
   ctx.arc(1030, 188, 10, 0, Math.PI * 2);
   ctx.fill();
+  // window light reflected in the harbour water
+  ctx.fillStyle = "rgba(255,215,110,0.3)";
+  [975, 1013, 1051].forEach((x, i) => {
+    ctx.fillRect(x, 440 + (i % 2) * 6, 18, 3);
+  });
   // gangplank
   ctx.fillStyle = "#8a5f36";
   ctx.save();
@@ -361,17 +616,20 @@ export function drawDockScene(ctx, state, time) {
   paintWoodenDock(ctx, 404);
   paintLighthouseTower(ctx, state.flags.lampLit, time);
   paintStoreShed(ctx, state.flags.storeUnlocked);
+  paintTideChartBoard(ctx, state.flags.readTideChart, time);
   paintCratesAndCompass(ctx, state.flags.returnedCompass || state.inventory.includes("brassCompass"), time);
   paintLanternPost(ctx, state.inventory.includes("stormLantern"), time);
-  drawCaptainBrine(ctx, 845, 468, time, state.flags);
+  paintSignalFlags(ctx, 346, 244, 557, 212, time);
+  // the Captain stands on the dock only until his compass earns his trust
+  if (!state.flags.returnedCompass) drawCaptainBrine(ctx, 832, 468, time, state.flags);
   paintRain(ctx, time);
 }
 
 export function drawStoreRoomScene(ctx, state, time) {
   // warm timber interior; dark and hard to search without the lantern
   const wall = ctx.createLinearGradient(0, 0, 0, SCENE_HEIGHT);
-  wall.addColorStop(0, "#4a3421");
-  wall.addColorStop(1, "#6d4a2f");
+  wall.addColorStop(0, "#43301e");
+  wall.addColorStop(1, "#5f4026");
   ctx.fillStyle = wall;
   ctx.fillRect(0, 0, GAME_WIDTH, SCENE_HEIGHT);
   ctx.strokeStyle = "rgba(30,18,8,0.55)";
@@ -382,13 +640,36 @@ export function drawStoreRoomScene(ctx, state, time) {
     ctx.lineTo(x, 400);
     ctx.stroke();
   }
-  ctx.fillStyle = "#54381e";
+  ctx.fillStyle = "#4c341c";
   ctx.fillRect(0, 400, GAME_WIDTH, 100);
   ctx.strokeStyle = "#33200e";
   for (let x = 0; x <= GAME_WIDTH; x += 96) {
     ctx.beginPath();
     ctx.moveTo(x, 400);
     ctx.lineTo(x - 14, SCENE_HEIGHT);
+    ctx.stroke();
+  }
+
+  // a small rain-streaked window, storm light leaking in
+  ctx.fillStyle = "#2a4a6b";
+  ctx.fillRect(950, 90, 120, 110);
+  ctx.strokeStyle = "#2e2114";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(950, 90, 120, 110);
+  ctx.beginPath();
+  ctx.moveTo(1010, 90);
+  ctx.lineTo(1010, 200);
+  ctx.moveTo(950, 145);
+  ctx.lineTo(1070, 145);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(190,220,255,0.5)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const x = 962 + i * 18;
+    const y = 100 + ((i * 23 + time * 40) % 84);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 2, y + 12);
     ctx.stroke();
   }
 
@@ -402,22 +683,37 @@ export function drawStoreRoomScene(ctx, state, time) {
   ctx.beginPath();
   ctx.arc(182, 360, 8, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#f7e8c3";
-  ctx.font = "bold 20px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.fillText("TO DOCK", 148, 240);
+  // (the hotspot label names this door; no painted sign needed here)
 
-  // shelf with the cotton wick box
+  // shelves with labelled jars and the cotton wick box
   ctx.fillStyle = "#3c2712";
   ctx.fillRect(280, 330, 230, 14);
   ctx.fillRect(280, 230, 230, 14);
   const jarColors = ["#7fb069", "#e0a458", "#7fb3d5", "#c97b84"];
+  const jarLabels = ["TEA", "SALT", "TAR", "JAM"];
   jarColors.forEach((color, i) => {
     ctx.fillStyle = color;
     ctx.fillRect(300 + i * 52, 282, 34, 48);
     ctx.fillRect(306 + i * 52, 272, 22, 10);
+    ctx.fillStyle = "#f7e8c3";
+    ctx.font = "bold 11px Georgia, serif";
+    ctx.fillText(jarLabels[i], 317 + i * 52, 308);
   });
-  if (!state.inventory.includes("cottonWick") && !state.flags.lampFittedWithWick) {
+  // a spare rope coil and a lantern hook hanging on the wall
+  ctx.strokeStyle = "#8fa6c4";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(540, 110);
+  ctx.lineTo(540, 138);
+  ctx.arc(540, 146, 8, Math.PI, 0);
+  ctx.stroke();
+  ctx.strokeStyle = "#d9c08a";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(600, 140, 16, 0, Math.PI * 2);
+  ctx.arc(600, 140, 9, 0, Math.PI * 2);
+  ctx.stroke();
+  if (!state.inventory.includes("cottonWick") && !state.inventory.includes("soakedWick") && !state.flags.lampFittedWithWick) {
     ctx.fillStyle = "#e8e2d4";
     ctx.fillRect(316, 168, 120, 62);
     ctx.strokeStyle = "#8a7a5a";
@@ -433,13 +729,33 @@ export function drawStoreRoomScene(ctx, state, time) {
     ctx.stroke();
   }
 
-  // rope coil flavour
-  ctx.strokeStyle = "#d9c08a";
-  ctx.lineWidth = 7;
+  // the rope coil on the floor: flavour in v1, a puzzle piece in v2
+  if (!state.inventory.includes("ropeCoil") && !state.flags.ropeTiedToWinch) {
+    ctx.strokeStyle = "#d9c08a";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(600, 420, 30, 0, Math.PI * 2);
+    ctx.arc(600, 420, 18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#f7e8c3";
+    ctx.font = "bold 13px Georgia, serif";
+    ctx.fillText("ROPE", 600, 466);
+  }
+
+  // sacks and a barrel of harbour stores
+  ctx.fillStyle = "#a68a5e";
   ctx.beginPath();
-  ctx.arc(600, 420, 30, 0, Math.PI * 2);
-  ctx.arc(600, 420, 18, 0, Math.PI * 2);
+  ctx.ellipse(1010, 420, 42, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#6d5636";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(985, 400);
+  ctx.lineTo(1035, 400);
   ctx.stroke();
+  ctx.fillStyle = "#5a4a2a";
+  ctx.font = "bold 13px Georgia, serif";
+  ctx.fillText("FLOUR", 1010, 424);
 
   // the big oil can on its stand
   ctx.fillStyle = "#3c2712";
@@ -479,7 +795,26 @@ export function drawStoreRoomScene(ctx, state, time) {
     ctx.fillRect(562, 78, 28, 36);
   }
 
-  if (!state.inventory.includes("stormLantern")) {
+  // v2 darkness: the store stays moody even with the lantern, lit by a warm
+  // pool of light around the keeper so the search itself is visible.
+  if (state.inventory.includes("stormLantern")) {
+    const p = state.player;
+    const lx = p.x + 30 * p.facing;
+    const ly = p.y - 66;
+    const shade = ctx.createRadialGradient(lx, ly, 40, lx, ly, 520);
+    shade.addColorStop(0, "rgba(6,10,24,0.04)");
+    shade.addColorStop(0.45, "rgba(6,10,24,0.28)");
+    shade.addColorStop(1, "rgba(6,10,24,0.66)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, GAME_WIDTH, SCENE_HEIGHT);
+    const warm = ctx.createRadialGradient(lx, ly, 6, lx, ly, 190);
+    warm.addColorStop(0, "rgba(255,214,110,0.30)");
+    warm.addColorStop(1, "rgba(255,214,110,0)");
+    ctx.fillStyle = warm;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 190, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
     ctx.fillStyle = "rgba(8,14,30,0.62)";
     ctx.fillRect(0, 0, GAME_WIDTH, SCENE_HEIGHT);
     ctx.fillStyle = "#f7e8c3";
@@ -501,28 +836,32 @@ function paintChecklistBoard(ctx, state) {
   ctx.fillText("LIGHT THE LAMP", 300, 162);
   const steps = [
     { label: "1. Fill with oil", done: state.flags.lampFilledWithOil },
-    { label: "2. Fit a wick", done: state.flags.lampFittedWithWick },
+    { label: "2. Fit a soaked wick", done: state.flags.lampFittedWithWick },
     { label: "3. Wind the mirror", done: state.flags.mirrorWoundWithCrank },
   ];
-  ctx.font = "bold 21px Georgia, serif";
+  ctx.font = "bold 20px Georgia, serif";
   ctx.textAlign = "left";
   steps.forEach((step, i) => {
-    const y = 206 + i * 42;
+    const y = 202 + i * 40;
     ctx.strokeStyle = "#4c3018";
     ctx.lineWidth = 3;
-    ctx.strokeRect(182, y - 17, 22, 22);
+    ctx.strokeRect(180, y - 17, 22, 22);
     if (step.done) {
       ctx.strokeStyle = "#2e7d32";
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(184, y - 6);
-      ctx.lineTo(192, y + 2);
-      ctx.lineTo(204, y - 15);
+      ctx.moveTo(182, y - 6);
+      ctx.lineTo(190, y + 2);
+      ctx.lineTo(202, y - 15);
       ctx.stroke();
     }
     ctx.fillStyle = step.done ? "#2e7d32" : "#4c3018";
-    ctx.fillText(step.label, 216, y);
+    ctx.fillText(step.label, 212, y);
   });
+  ctx.fillStyle = "#7a5a2a";
+  ctx.font = "italic bold 15px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("soak the wick in oil first", 300, 312);
 }
 
 export function drawLampRoomScene(ctx, state, time) {
@@ -539,6 +878,17 @@ export function drawLampRoomScene(ctx, state, time) {
     ctx.moveTo(0, y);
     ctx.lineTo(GAME_WIDTH, y);
     ctx.stroke();
+  }
+  // stone joints, staggered
+  ctx.strokeStyle = "rgba(20,26,44,0.3)";
+  for (let row = 0; row < 6; row++) {
+    const y = 60 + row * 56;
+    for (let x = (row % 2) * 60; x < GAME_WIDTH; x += 120) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + 56);
+      ctx.stroke();
+    }
   }
 
   // arched window, right side
@@ -617,16 +967,20 @@ export function drawLampRoomScene(ctx, state, time) {
     ctx.arc(lampX, lampY, 260 * flicker, 0, Math.PI * 2);
     ctx.fill();
   }
-  // mirror panels behind the lamp
-  ctx.fillStyle = state.flags.mirrorWoundWithCrank ? "#cfe6ff" : "#7d8aa5";
+  // mirror panels behind the lamp, bright once wound
   [-1, 0, 1].forEach((side) => {
     ctx.save();
     ctx.translate(lampX + side * 92, lampY);
     ctx.rotate(side * 0.35);
+    ctx.fillStyle = state.flags.mirrorWoundWithCrank ? "#cfe6ff" : "#7d8aa5";
     ctx.fillRect(-26, -86, 52, 172);
+    if (state.flags.mirrorWoundWithCrank) {
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.fillRect(-18, -70, 10, 120);
+    }
     ctx.restore();
   });
-  // brass base and oil tank
+  // brass base and oil tank with a gauge that fills
   ctx.fillStyle = "#8a6a1f";
   ctx.fillRect(lampX - 70, lampY + 84, 140, 60);
   ctx.fillStyle = state.flags.lampFilledWithOil ? "#f4c542" : "#4a3a10";
@@ -635,6 +989,9 @@ export function drawLampRoomScene(ctx, state, time) {
   ctx.lineWidth = 4;
   ctx.strokeRect(lampX - 70, lampY + 84, 140, 60);
   ctx.fillStyle = "#2e2114";
+  ctx.font = "bold 13px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText(state.flags.lampFilledWithOil ? "OIL FULL" : "OIL EMPTY", lampX, lampY + 132);
   ctx.fillRect(lampX - 16, lampY + 144, 32, 90);
   // glass dome
   ctx.fillStyle = state.flags.lampLit ? "rgba(255,240,170,0.85)" : "rgba(190,214,240,0.35)";
@@ -645,8 +1002,8 @@ export function drawLampRoomScene(ctx, state, time) {
   ctx.strokeStyle = "#22314d";
   ctx.lineWidth = 5;
   ctx.stroke();
-  // wick and flame
-  ctx.strokeStyle = "#2b2b2b";
+  // wick and flame: a fitted soaked wick stands taller and amber
+  ctx.strokeStyle = state.flags.lampFittedWithWick ? "#7a5a10" : "#2b2b2b";
   ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.moveTo(lampX, lampY + 84);
@@ -695,6 +1052,134 @@ export function drawLampRoomScene(ctx, state, time) {
     ctx.textAlign = "center";
     ctx.fillText("CRANK?", 811, 392);
   }
+
+  // the keeper's logbook desk under the window
+  ctx.fillStyle = "#3c2712";
+  ctx.fillRect(886, 392, 134, 12);
+  ctx.fillRect(894, 404, 12, 44);
+  ctx.fillRect(1000, 404, 12, 44);
+  ctx.fillStyle = "#f7e8c3";
+  ctx.beginPath();
+  ctx.moveTo(910, 392);
+  ctx.quadraticCurveTo(953, 380, 996, 392);
+  ctx.lineTo(996, 368);
+  ctx.quadraticCurveTo(953, 358, 910, 368);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#8a6a3a";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(953, 362);
+  ctx.lineTo(953, 386);
+  ctx.stroke();
+  ctx.strokeStyle = "#8a7a5a";
+  ctx.lineWidth = 2;
+  [370, 377, 384].forEach((y) => {
+    ctx.beginPath();
+    ctx.moveTo(920, y);
+    ctx.lineTo(944, y - 2);
+    ctx.moveTo(962, y - 2);
+    ctx.lineTo(986, y);
+    ctx.stroke();
+  });
+  // (the hotspot pill names the logbook; no painted caption needed here)
+}
+
+// The ferry winch and its crank crate: bare drum, rope tied, crate lifted.
+function paintWinchAndCrate(ctx, state, time) {
+  const f = state.flags;
+  const crateLifted = f.crankCrateLifted;
+  const crateY = crateLifted ? 322 : 362;
+
+  // crate carrying the mirror crank (rises once the winch turns)
+  ctx.fillStyle = "#8a5f36";
+  ctx.fillRect(690, crateY, 124, 74);
+  ctx.strokeStyle = "#4c3018";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(690, crateY, 124, 74);
+  ctx.beginPath();
+  ctx.moveTo(690, crateY);
+  ctx.lineTo(814, crateY + 74);
+  ctx.moveTo(814, crateY);
+  ctx.lineTo(690, crateY + 74);
+  ctx.stroke();
+  ctx.fillStyle = "#f7e8c3";
+  ctx.font = "bold 13px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("CRANK", 752, crateY + 40);
+
+  if (!state.inventory.includes("mirrorCrank") && !f.mirrorWoundWithCrank) {
+    ctx.strokeStyle = "#f4c542";
+    ctx.lineWidth = 9;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(720, crateY + 4);
+    ctx.lineTo(754, crateY - 28);
+    ctx.lineTo(786, crateY - 20);
+    ctx.stroke();
+    ctx.fillStyle = "#b03a2e";
+    ctx.beginPath();
+    ctx.arc(790, crateY - 19, 11, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // winch frame and drum beside the mast
+  ctx.fillStyle = "#2e2114";
+  ctx.fillRect(606, 356, 14, 52);
+  ctx.fillRect(668, 356, 14, 52);
+  ctx.fillRect(600, 402, 88, 10);
+  ctx.fillStyle = "#22314d";
+  ctx.beginPath();
+  ctx.arc(644, 338, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#8fa6c4";
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.fillStyle = "#f4c542";
+  ctx.beginPath();
+  ctx.arc(644, 338, 9, 0, Math.PI * 2);
+  ctx.fill();
+  // drum spokes
+  ctx.strokeStyle = "#54698c";
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    ctx.beginPath();
+    ctx.moveTo(644 + Math.cos(a) * 10, 338 + Math.sin(a) * 10);
+    ctx.lineTo(644 + Math.cos(a) * 30, 338 + Math.sin(a) * 30);
+    ctx.stroke();
+  }
+
+  if (f.ropeTiedToWinch) {
+    // rope wound on the drum, running to the crate hook
+    ctx.strokeStyle = "#d9c08a";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(644, 338, 24, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(644, 338, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(666, 322);
+    ctx.quadraticCurveTo(710, 300, 748, crateY - 6);
+    ctx.stroke();
+    ctx.strokeStyle = "#8fa6c4";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(748, crateY - 6);
+    ctx.lineTo(748, crateY + 8);
+    ctx.stroke();
+    ctx.fillStyle = "#f7e8c3";
+    ctx.font = "bold 13px Georgia, serif";
+    ctx.fillText(crateLifted ? "LIFTED" : "ROPE ON", 644, 428);
+  } else {
+    ctx.fillStyle = "#f7e8c3";
+    ctx.font = "bold 13px Georgia, serif";
+    ctx.fillText("NO ROPE", 644, 428);
+  }
 }
 
 export function drawFerryDeckScene(ctx, state, time) {
@@ -720,10 +1205,29 @@ export function drawFerryDeckScene(ctx, state, time) {
     ctx.lineTo(x - 14, SCENE_HEIGHT);
     ctx.stroke();
   }
+  ctx.strokeStyle = "rgba(60,38,16,0.4)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 14; i++) {
+    const x = (i * 211) % GAME_WIDTH;
+    const y = 404 + ((i * 31) % 80);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 26, y + 3, x + 54, y);
+    ctx.stroke();
+  }
   ctx.fillStyle = "#274b73";
   ctx.fillRect(0, 372, GAME_WIDTH, 22);
+  // rail posts and a coiled spare rope on deck
+  ctx.fillStyle = "#3c2712";
+  [60, 240, 860, 1080].forEach((x) => ctx.fillRect(x, 340, 10, 36));
+  ctx.strokeStyle = "#d9c08a";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(150, 448, 20, 0, Math.PI * 2);
+  ctx.arc(150, 448, 11, 0, Math.PI * 2);
+  ctx.stroke();
 
-  // mast and furled sail
+  // mast, furled sail and rigging
   ctx.fillStyle = "#3c2712";
   ctx.fillRect(560, 60, 16, 320);
   ctx.fillStyle = "#e8e2d4";
@@ -735,6 +1239,15 @@ export function drawFerryDeckScene(ctx, state, time) {
   ctx.strokeStyle = "#8a7a5a";
   ctx.lineWidth = 3;
   ctx.stroke();
+  ctx.strokeStyle = "rgba(30,20,10,0.55)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(568, 66);
+  ctx.lineTo(180, 372);
+  ctx.moveTo(568, 66);
+  ctx.lineTo(940, 372);
+  ctx.stroke();
+  paintSignalFlags(ctx, 568, 70, 940, 200, time);
 
   // the great ship wheel
   ctx.strokeStyle = "#5a3a20";
@@ -757,26 +1270,10 @@ export function drawFerryDeckScene(ctx, state, time) {
   ctx.fillStyle = "#2e2114";
   ctx.fillRect(356, 348, 32, 52);
 
-  // crate holding the mirror crank handle
-  ctx.fillStyle = "#8a5f36";
-  ctx.fillRect(684, 356, 130, 84);
-  ctx.strokeStyle = "#4c3018";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(684, 356, 130, 84);
-  if (!state.inventory.includes("mirrorCrank") && !state.flags.mirrorWoundWithCrank) {
-    ctx.strokeStyle = "#f4c542";
-    ctx.lineWidth = 9;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(716, 356);
-    ctx.lineTo(752, 322);
-    ctx.lineTo(784, 330);
-    ctx.stroke();
-    ctx.fillStyle = "#b03a2e";
-    ctx.beginPath();
-    ctx.arc(788, 331, 11, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Captain Brine aboard his own deck, once his compass is home
+  if (state.flags.returnedCompass) drawCaptainBrine(ctx, 518, 468, time, state.flags);
+
+  paintWinchAndCrate(ctx, state, time);
 
   // gangplank back to the dock, right edge
   ctx.fillStyle = "#8a5f36";
@@ -785,10 +1282,7 @@ export function drawFerryDeckScene(ctx, state, time) {
   ctx.rotate(-0.3);
   ctx.fillRect(-10, -9, 130, 18);
   ctx.restore();
-  ctx.fillStyle = "#f7e8c3";
-  ctx.font = "bold 20px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.fillText("TO DOCK", 1040, 340);
+  // (the hotspot label names the gangplank; no painted sign needed here)
 
   // deck lanterns
   [180, 940].forEach((x) => {

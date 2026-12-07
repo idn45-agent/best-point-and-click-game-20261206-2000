@@ -80,6 +80,22 @@ export function playUnlockSound() {
   setTimeout(() => playTone(440, 0.14, "triangle", 0.14), 160);
 }
 
+export function playSoakSound() {
+  // a soft glug as the oil climbs the cotton wick
+  playTone(320, 0.18, "sine", 0.12, 180);
+  setTimeout(() => playNoiseBurst(0.12, 0.06, 700), 90);
+  setTimeout(() => playTone(520, 0.14, "sine", 0.1), 190);
+}
+
+export function playWinchSound() {
+  // rope creak and drum clicks while the winch works
+  playNoiseBurst(0.3, 0.1, 600);
+  [0, 140, 280, 420].forEach((delay) =>
+    setTimeout(() => playTone(180, 0.07, "square", 0.07), delay)
+  );
+  setTimeout(() => playTone(392, 0.16, "triangle", 0.12), 520);
+}
+
 export function playIgniteSound() {
   playNoiseBurst(0.7, 0.22, 900);
   setTimeout(() => playTone(523, 0.3, "sine", 0.14), 200);
