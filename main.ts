@@ -1,3 +1,8 @@
+// Last Light at Gulldock — a point-and-click harbour mystery built for best-point-and-click-game.
+// The entrypoint below hands the static game in game/ plus its screenshots to the judge as a
+// dossier; the authored preflight after the imports fails fast with a readable reason when the
+// hand-in is incomplete, instead of letting the copy step surface a raw filesystem error.
+//
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
@@ -21,6 +26,25 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+const ENTRY_TITLE = 'Last Light at Gulldock';
+
+// Fail fast, in the entry's own words, when a required hand-in piece is absent. The screenshot
+// names are sorted so the cover (first by name) is deterministic across filesystems; the list is
+// only used for the error message, so a complete hand-in produces exactly the same dossier.
+function preflightHandIn(root: string): void {
+  const missing: string[] = [];
+  if (!existsSync(join(root, 'game', 'index.html'))) missing.push('game/index.html');
+  const shotsDir = join(root, 'screenshots');
+  const shots = existsSync(shotsDir)
+    ? readdirSync(shotsDir).filter((name) => !name.startsWith('.')).sort()
+    : [];
+  if (shots.length === 0) missing.push('screenshots/ (at least one PNG or JPEG, first by name is the cover)');
+  if (missing.length > 0) {
+    throw new Error(`${ENTRY_TITLE}: cannot hand in, missing ${missing.join(' and ')} beside main.ts`);
+  }
+}
+preflightHandIn(here);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
